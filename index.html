@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FleetVault Pro — Encrypted Truck & Logistics Management</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273549;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --accent: #8b5cf6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+  button { cursor: pointer; border: none; border-radius: 6px; font-weight: 600; transition: 0.15s; }
+  input, select, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 13px; width: 100%; }
+  input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+  /* Lock Screen */
+  #lockScreen {
+    position: fixed; inset: 0; background: radial-gradient(circle at top, #1e293b 0%, #090d16 100%);
+    display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;
+  }
+  .auth-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 460px; width: 100%; padding: 28px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7);
+  }
+  .auth-card h1 { font-size: 22px; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+  .auth-card p { color: var(--muted); font-size: 13px; margin-bottom: 18px; line-height: 1.5; }
+  .form-group { margin-bottom: 13px; }
+  .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  .btn-primary { background: var(--primary); color: #fff; padding: 10px 16px; font-size: 14px; width: 100%; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; font-size: 12px; }
+  .btn-secondary:hover { background: #334155; }
+  .btn-success { background: var(--success); color: #052e16; padding: 8px 14px; font-size: 13px; }
+  .btn-danger { background: var(--danger); color: #fff; padding: 6px 10px; font-size: 12px; }
+
+  /* Header & Layout */
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+  .badge-ok { background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid rgba(16,185,129,0.3); }
+  .badge-warn { background: rgba(245,158,11,0.15); color: var(--warning); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-err { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  nav {
+    background: #131c31; border-bottom: 1px solid var(--border);
+    padding: 0 20px; display: flex; gap: 4px; overflow-x: auto;
+  }
+  nav button {
+    background: transparent; color: var(--muted); padding: 12px 14px; border-radius: 0;
+    border-bottom: 2px solid transparent; white-space: nowrap; font-size: 13px;
+  }
+  nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
+  nav button:hover { color: var(--text); }
+
+  main { padding: 20px; max-width: 1440px; width: 100%; margin: 0 auto; flex: 1; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* KPI Grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .kpi-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* Panels & Tables */
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 20px; }
+  .panel-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .panel-header h2 { font-size: 16px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .filters input, .filters select { width: auto; min-width: 140px; }
+
+  .table-wrap { overflow-x: auto; max-height: 540px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { background: var(--surface-2); color: var(--muted); text-align: left; padding: 10px; position: sticky; top: 0; font-weight: 600; border-bottom: 1px solid var(--border); }
+  td { padding: 9px 10px; border-bottom: 1px solid rgba(51,65,85,0.5); vertical-align: middle; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+    align-items: center; justify-content: center; z-index: 500; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 20px; right: 20px; background: #1e293b; border: 1px solid var(--primary);
+    color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 13px; z-index: 9999;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5); display: none;
+  }
+
+  /* Attendance Grid */
+  .att-badge { padding: 4px 10px; border-radius: 4px; font-weight: 700; font-size: 12px; }
+  .att-P { background: rgba(16,185,129,0.2); color: #34d399; }
+  .att-A { background: rgba(239,68,68,0.2); color: #f87171; }
+  .att-L { background: rgba(245,158,11,0.2); color: #fbbf24; }
+</style>
+</head>
+<body>
+
+<!-- LOCK / VAULT AUTH SCREEN -->
+<div id="lockScreen">
+  <div class="auth-card">
+    <h1>🔐 FleetVault Pro</h1>
+    <p>Military-Grade AES-256-GCM Encrypted Fleet Management.<br>Your Master Password & GitHub Token remain strictly in local browser storage and never leave your device unencrypted.</p>
+
+    <div id="setupFields">
+      <div class="form-group">
+        <label>Master Encryption Password (AES-256-GCM + PBKDF2 600k)</label>
+        <input type="password" id="authMasterPwd" placeholder="Enter strong Master Password" />
+      </div>
+      <div id="githubSetupBox">
+        <div class="form-group">
+          <label>GitHub Personal Access Token (Fine-Grained: Contents Read/Write)</label>
+          <input type="password" id="authGhToken" placeholder="github_pat_... (Leave blank for Local Offline Mode)" />
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>GitHub Owner / Username</label>
+            <input type="text" id="authGhOwner" placeholder="e.g. amitrathi" />
+          </div>
+          <div class="form-group">
+            <label>Repository Name</label>
+            <input type="text" id="authGhRepo" placeholder="e.g. fleet-vault" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Encrypted Data Branch (Isolated from main)</label>
+          <input type="text" id="authGhBranch" value="data" />
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="unlockVault()">Unlock & Sync Encrypted Vault</button>
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <button class="btn-secondary" onclick="toggleConfigEdit()">Edit Stored GitHub Config</button>
+      <button class="btn-secondary" onclick="resetLocalVault()">Reset Local Credentials</button>
+    </div>
+    <p id="authError" style="color:var(--danger); margin-top:10px; margin-bottom:0; font-weight:600;"></p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<header>
+  <div class="brand">
+    <span>🚛 FleetVault Pro</span>
+    <span id="syncStatusBadge" class="badge badge-ok">● Encrypted & Synced</span>
+  </div>
+  <div class="header-actions">
+    <select id="globalTruckFilter" onchange="renderAll()" style="width:auto;">
+      <option value="ALL">All Trucks (MH35AJ4471 & CG08BD9164)</option>
+      <option value="MH35AJ4471">MH35AJ4471 (Sachin)</option>
+      <option value="CG08BD9164">CG08BD9164 (Raja)</option>
+    </select>
+    <button class="btn-secondary" onclick="syncNow(true)">🔄 Force Sync</button>
+    <button class="btn-secondary" onclick="lockApp()">🔒 Lock</button>
+  </div>
+</header>
+
+<nav id="mainNav">
+  <button class="active" onclick="switchTab('dashboard', this)">📊 Dashboard</button>
+  <button onclick="switchTab('trips', this)">🛣️ Trips & Weighbridge (82)</button>
+  <button onclick="switchTab('diesel', this)">⛽ Diesel & Pump Ledgers</button>
+  <button onclick="switchTab('expenses', this)">🛠️ Expenses & Maintenance</button>
+  <button onclick="switchTab('drivers', this)">👷 Drivers, Advances & Attendance</button>
+  <button onclick="switchTab('vault', this)">🛡️ Vault, GitHub Sync & Backups</button>
+</nav>
+
+<main>
+  <!-- TAB 1: DASHBOARD -->
+  <section id="tab-dashboard" class="tab-panel active">
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header"><h2>⚖️ Weighbridge Net Weight Variance Alerts (Load vs Unload)</h2></div>
+        <div class="table-wrap" style="max-height:320px;">
+          <table>
+            <thead><tr><th>Trip</th><th>Date</th><th>Route</th><th class="num">Load (kg)</th><th class="num">Unload (kg)</th><th class="num">Diff (kg)</th></tr></thead>
+            <tbody id="varianceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2>⛽ Fuel Pump Credit & Spend Breakdown</h2></div>
+        <div class="table-wrap" style="max-height:320px;">
+          <table>
+            <thead><tr><th>Pump / Vendor</th><th class="num">Entries</th><th class="num">Litres</th><th class="num">Total (₹)</th><th class="num">Unpaid Due (₹)</th></tr></thead>
+            <tbody id="pumpSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>📍 Top Routes Performance</h2></div>
+      <div class="table-wrap" style="max-height:300px;">
+        <table>
+          <thead><tr><th>Origin → Destination</th><th class="num">Trips</th><th class="num">Total Unloaded MT</th><th class="num">Avg MT / Trip</th><th class="num">Est. Freight Revenue (₹)</th></tr></thead>
+          <tbody id="routeSummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TRIPS -->
+  <section id="tab-trips" class="tab-panel">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>🛣️ Complete Trip & Kata (Weighbridge) Register</h2>
+        <div class="filters">
+          <input type="text" id="tripSearch" placeholder="Search place, plant, driver..." oninput="renderTrips()" />
+          <input type="month" id="tripMonthFilter" onchange="renderTrips()" />
+          <button class="btn-success" onclick="openTripModal()">+ Add New Trip</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Trip #</th><th>Date</th><th>Truck</th><th>Driver</th><th>From (Plant) → To (Plant)</th>
+              <th class="num">Load Net</th><th class="num">Unload Net</th><th class="num">Diff</th>
+              <th class="num">Rate (L/U)</th><th class="num">Est. Freight (₹)</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tripsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: DIESEL & PUMPS -->
+  <section id="tab-diesel" class="tab-panel">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>⛽ Diesel & Urea Logs + Pump Account Ledgers</h2>
+        <div class="filters">
+          <select id="pumpFilter" onchange="renderDiesel()">
+            <option value="ALL">All Pumps</option>
+            <option value="Deori Anil Fuels">Deori Anil Fuels</option>
+            <option value="Nayara Sihora (Shubham Bhaiya)">Nayara Sihora (Shubham Bhaiya)</option>
+            <option value="Jio-bp">Jio-bp</option>
+            <option value="Cash / Highway">Cash / Highway</option>
+          </select>
+          <button class="btn-success" onclick="openExpenseModal('Diesel')">+ Log Fuel / Urea</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Truck</th><th>Pump</th><th class="num">Litres</th><th class="num">Rate/L</th><th class="num">Amount (₹)</th><th>Status</th><th>Notes</th><th>Action</th></tr>
+          </thead>
+          <tbody id="dieselTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: EXPENSES & MAINTENANCE -->
+  <section id="tab-expenses" class="tab-panel">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>🛠️ Operations, Tyre, Toll, RTO & Servicing Ledger</h2>
+        <div class="filters">
+          <select id="expCatFilter" onchange="renderExpenses()">
+            <option value="ALL">All Categories</option>
+            <option value="Tyre & Puncture">Tyre & Puncture</option>
+            <option value="Maintenance & Repair">Maintenance & Repair</option>
+            <option value="Toll / FASTag">Toll / FASTag</option>
+            <option value="Urea / AdBlue">Urea / AdBlue</option>
+            <option value="RTO / Docs / Kata">RTO / Docs / Kata</option>
+            <option value="Driver Bhatta">Driver Bhatta</option>
+            <option value="Misc / Operations">Misc / Operations</option>
+          </select>
+          <button class="btn-success" onclick="openExpenseModal('Tyre & Puncture')">+ Add Expense</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Truck</th><th>Category</th><th>Trip Ref</th><th class="num">Amount (₹)</th><th>Description</th><th>Action</th></tr>
+          </thead>
+          <tbody id="expensesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: DRIVERS, ADVANCES & ATTENDANCE -->
+  <section id="tab-drivers" class="tab-panel">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>💵 Driver Cash Advances (Khata)</h2>
+          <button class="btn-success" onclick="openAdvanceModal()">+ Give Advance</button>
+        </div>
+        <div class="table-wrap" style="max-height:420px;">
+          <table>
+            <thead><tr><th>Date</th><th>Driver</th><th>Truck</th><th class="num">Amount (₹)</th><th>Note</th><th>Action</th></tr></thead>
+            <tbody id="advancesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>📅 Daily Driver Attendance</h2>
+          <div class="filters">
+            <input type="date" id="attDateInput" />
+            <select id="attDriverInput" style="width:auto;">
+              <option value="Sachin">Sachin (4471)</option>
+              <option value="Raja">Raja (9164)</option>
+              <option value="Hashim Khan">Hashim Khan</option>
+            </select>
+            <select id="attStatusInput" style="width:auto;">
+              <option value="P">Present (P)</option>
+              <option value="A">Absent (A)</option>
+              <option value="L">Leave (L)</option>
+            </select>
+            <button class="btn-success" onclick="markAttendance()">Mark</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:420px;">
+          <table>
+            <thead><tr><th>Date</th><th>Driver</th><th>Truck</th><th>Status</th></tr></thead>
+            <tbody id="attendanceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: VAULT, GITHUB SYNC & BACKUPS -->
+  <section id="tab-vault" class="tab-panel">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header"><h2>☁️ GitHub Branch-Isolated Encrypted Sync</h2></div>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.5;">
+          Your app frontend runs on <code>main</code> (or locally), while all fleet records are encrypted client-side using <b>AES-256-GCM</b> (PBKDF2-SHA256, 600,000 iterations) and pushed strictly to <code>data.json</code> on the isolated <b><span id="dispBranch">data</span></b> branch (which has GitHub Pages disabled).
+        </p>
+        <div class="form-group"><label>GitHub Owner</label><input type="text" id="cfgOwner" /></div>
+        <div class="form-group"><label>Repository Name</label><input type="text" id="cfgRepo" /></div>
+        <div class="form-group"><label>Data Branch Name</label><input type="text" id="cfgBranch" value="data" /></div>
+        <div class="form-group"><label>GitHub Fine-Grained Token</label><input type="password" id="cfgToken" placeholder="Leave unchanged or paste new token" /></div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-primary" onclick="saveGitHubSettings()">Save & Sync to GitHub</button>
+          <button class="btn-secondary" onclick="pullFromGitHub()">Pull Latest from GitHub</button>
+        </div>
+        <p id="syncLog" style="font-size:12px; color:var(--success); margin-top:10px;"></p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2>💾 Backup, Restore & Excel/JSON Export</h2></div>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.5;">
+          Create instant encrypted snapshots or plaintext backups, restore from any backup file, or re-import original Excel records.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button class="btn-success" onclick="downloadEncryptedBackup()">⬇️ Download Encrypted Vault (data.json)</button>
+          <button class="btn-secondary" onclick="downloadPlainBackup()">⬇️ Download Decrypted JSON Backup</button>
+          <button class="btn-secondary" onclick="exportCSVReport()">📊 Export All Trips to CSV (Excel Compatible)</button>
+          <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
+            <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px;">Restore from Encrypted <code>data.json</code> or Plain JSON:</label>
+            <input type="file" id="restoreFileInput" accept=".json" onchange="handleRestoreFile(event)" />
+          </div>
+          <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
+            <button class="btn-danger" onclick="restoreDefaultExcelSeed()">⚠️ Reset Data to Original Excel Import (82 Trips)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- TRIP MODAL -->
+<div class="modal-backdrop" id="tripModal">
+  <div class="modal">
+    <div class="panel-header">
+      <h2 id="tripModalTitle">Add / Edit Trip</h2>
+      <button class="btn-secondary" onclick="closeModal('tripModal')">✕</button>
+    </div>
+    <input type="hidden" id="editTripId" />
+    <div class="grid-3">
+      <div class="form-group"><label>Truck</label>
+        <select id="tTruck"><option value="MH35AJ4471">MH35AJ4471</option><option value="CG08BD9164">CG08BD9164</option></select>
+      </div>
+      <div class="form-group"><label>Trip No</label><input type="number" id="tNo" /></div>
+      <div class="form-group"><label>Driver</label><input type="text" id="tDriver" value="Sachin" /></div>
+      <div class="form-group"><label>Load Date</label><input type="date" id="tDate" /></div>
+      <div class="form-group"><label>Unload Date</label><input type="date" id="tUnloadDate" /></div>
+      <div class="form-group"><label>Distance (km)</label><input type="number" id="tDist" /></div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label>From Location</label><input type="text" id="tFrom" /></div>
+      <div class="form-group"><label>From Plant / Mine</label><input type="text" id="tFromPlant" /></div>
+      <div class="form-group"><label>To Location</label><input type="text" id="tTo" /></div>
+      <div class="form-group"><label>To Plant / Buyer</label><input type="text" id="tToPlant" /></div>
+    </div>
+    <h3 style="font-size:13px; color:var(--primary); margin:10px 0 6px;">Loading Weighbridge (Kata)</h3>
+    <div class="grid-3">
+      <div class="form-group"><label>Load Gross (kg)</label><input type="number" id="tLGross" oninput="calcWeights()" /></div>
+      <div class="form-group"><label>Load Tare (kg)</label><input type="number" id="tLTare" oninput="calcWeights()" /></div>
+      <div class="form-group"><label>Load Net (kg)</label><input type="number" id="tLNet" /></div>
+      <div class="form-group"><label>Load Rate (₹/MT)</label><input type="number" id="tLRate" /></div>
+      <div class="form-group"><label>Load Kata Place</label><input type="text" id="tLPlace" /></div>
+      <div class="form-group"><label>Load Bhatta (₹)</label><input type="number" id="tLBhatta" value="0" /></div>
+    </div>
+    <h3 style="font-size:13px; color:var(--success); margin:10px 0 6px;">Unloading Weighbridge (Kata)</h3>
+    <div class="grid-3">
+      <div class="form-group"><label>Unload Gross (kg)</label><input type="number" id="tUGross" oninput="calcWeights()" /></div>
+      <div class="form-group"><label>Unload Tare (kg)</label><input type="number" id="tUTare" oninput="calcWeights()" /></div>
+      <div class="form-group"><label>Unload Net (kg)</label><input type="number" id="tUNet" /></div>
+      <div class="form-group"><label>Unload Rate (₹/MT)</label><input type="number" id="tURate" /></div>
+      <div class="form-group"><label>Unload Kata Place</label><input type="text" id="tUPlace" /></div>
+      <div class="form-group"><label>Notes</label><input type="text" id="tNotes" /></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+      <button class="btn-secondary" onclick="closeModal('tripModal')">Cancel</button>
+      <button class="btn-primary" style="width:auto;" onclick="saveTrip()">Save & Encrypt</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPENSE MODAL -->
+<div class="modal-backdrop" id="expenseModal">
+  <div class="modal" style="max-width:480px;">
+    <div class="panel-header">
+      <h2>Add Expense / Fuel Entry</h2>
+      <button class="btn-secondary" onclick="closeModal('expenseModal')">✕</button>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label>Date</label><input type="date" id="eDate" /></div>
+      <div class="form-group"><label>Truck</label><select id="eTruck"><option value="MH35AJ4471">MH35AJ4471</option><option value="CG08BD9164">CG08BD9164</option></select></div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label>Category</label>
+        <select id="eCat">
+          <option value="Diesel">Diesel</option>
+          <option value="Urea / AdBlue">Urea / AdBlue</option>
+          <option value="Tyre & Puncture">Tyre & Puncture</option>
+          <option value="Maintenance & Repair">Maintenance & Repair</option>
+          <option value="Toll / FASTag">Toll / FASTag</option>
+          <option value="RTO / Docs / Kata">RTO / Docs / Kata</option>
+          <option value="Driver Bhatta">Driver Bhatta</option>
+          <option value="Misc / Operations">Misc / Operations</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Amount (₹)</label><input type="number" id="eAmt" /></div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label>Litres (if Diesel)</label><input type="number" step="0.01" id="eLitres" /></div>
+      <div class="form-group"><label>Pump / Vendor</label>
+        <select id="ePump">
+          <option value="Deori Anil Fuels">Deori Anil Fuels</option>
+          <option value="Nayara Sihora (Shubham Bhaiya)">Nayara Sihora (Shubham Bhaiya)</option>
+          <option value="Jio-bp">Jio-bp</option>
+          <option value="Cash / Highway">Cash / Highway</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label>Payment Status</label><select id="eStatus"><option value="Paid">Paid</option><option value="Unpaid">Unpaid (Credit)</option></select></div>
+      <div class="form-group"><label>Note / Description</label><input type="text" id="eNote" /></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+      <button class="btn-secondary" onclick="closeModal('expenseModal')">Cancel</button>
+      <button class="btn-primary" style="width:auto;" onclick="saveExpense()">Save & Encrypt</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADVANCE MODAL -->
+<div class="modal-backdrop" id="advanceModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="panel-header">
+      <h2>Add Driver Advance</h2>
+      <button class="btn-secondary" onclick="closeModal('advanceModal')">✕</button>
+    </div>
+    <div class="form-group"><label>Date</label><input type="date" id="aDate" /></div>
+    <div class="form-group"><label>Driver</label><select id="aDriver"><option value="Sachin">Sachin</option><option value="Raja">Raja</option><option value="Hashim Khan">Hashim Khan</option></select></div>
+    <div class="form-group"><label>Truck</label><select id="aTruck"><option value="MH35AJ4471">MH35AJ4471</option><option value="CG08BD9164">CG08BD9164</option></select></div>
+    <div class="form-group"><label>Amount (₹)</label><input type="number" id="aAmt" /></div>
+    <div class="form-group"><label>Note</label><input type="text" id="aNote" /></div>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+      <button class="btn-secondary" onclick="closeModal('advanceModal')">Cancel</button>
+      <button class="btn-primary" style="width:auto;" onclick="saveAdvance()">Save & Encrypt</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// EMBEDDED CLEANED DATA FROM truckdriver4-1.xlsx
+const SEED_DATA = {
+  "meta": {
+    "company": "Shri Siyaram Metalloid Private Limited",
+    "version": "1.0",
+    "exportedFrom": "truckdriver4-1.xlsx",
+    "lastUpdated": "2026-12-05T12:10:00+05:30"
+  },
+  "trucks": [
+    { "regNo": "MH35AJ4471", "model": "Tipper / Heavy Goods", "driver": "Sachin", "status": "Active", "lastServiceDate": "2026-08-04", "nextServiceDueKm": 15000 },
+    { "regNo": "CG08BD9164", "model": "Tipper / Heavy Goods", "driver": "Raja", "status": "Active", "lastServiceDate": "", "nextServiceDueKm": 15000 }
+  ],
+  "drivers": [
+    { "id": "DRV-01", "name": "Sachin", "assignedTruck": "MH35AJ4471", "phone": "", "monthlySalary": 18000, "dailyBhatta": 300, "status": "Active" },
+    { "id": "DRV-02", "name": "Raja", "assignedTruck": "CG08BD9164", "phone": "", "monthlySalary": 18000, "dailyBhatta": 300, "status": "Active" },
+    { "id": "DRV-03", "name": "Hashim Khan", "assignedTruck": "MH35AJ4471", "phone": "", "monthlySalary": 0, "dailyBhatta": 300, "status": "Relief" }
+  ],
+  "trips": [
+    { "id": "TRP-4471-001", "truck": "MH35AJ4471", "tripNo": 1, "date": "2026-07-20", "unloadDate": "2026-07-21", "driver": "Sachin", "from": "rohanitola, dogri", "fromPlant": "", "to": "", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 50040.0, "loadTare": 15050.0, "loadNet": 34990.0, "loadRate": 200.0, "loadPlace": "sundhartola, tumsar", "loadBhatta": 500.0, "unloadGross": 49900.0, "unloadTare": 14910.0, "unloadNet": 34990.0, "unloadRate": 0.0, "unloadPlace": "bhorghad, param", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-002", "truck": "MH35AJ4471", "tripNo": 2, "date": "2026-07-21", "unloadDate": "2026-07-22", "driver": "Sachin", "from": "pandhurana", "fromPlant": "rawell mining", "to": "pathari, tumsar", "toPlant": "UV creation", "distance": 150.0, "materialNote": "", "loadGross": 49720.0, "loadTare": 15190.0, "loadNet": 34530.0, "loadRate": 300.0, "loadPlace": "gowari, pandurana", "loadBhatta": 300.0, "unloadGross": 49760.0, "unloadTare": 15150.0, "unloadNet": 34610.0, "unloadRate": 250.0, "unloadPlace": "pathari, tumsar", "unloadBhatta": 0, "notes": "transporter", "status": "Completed" },
+    { "id": "TRP-4471-003", "truck": "MH35AJ4471", "tripNo": 3, "date": "2026-07-23", "unloadDate": "2026-07-24", "driver": "Sachin", "from": "kurmuda", "fromPlant": "javed", "to": "chargaon", "toPlant": "rohera minerals", "distance": null, "materialNote": "", "loadGross": 52660.0, "loadTare": 15100.0, "loadNet": 37560.0, "loadRate": 200.0, "loadPlace": "sundhartola, tumsar", "loadBhatta": 500.0, "unloadGross": 52435.0, "unloadTare": 15075.0, "unloadNet": 37360.0, "unloadRate": 200.0, "unloadPlace": "badegaon, chargaon, saoner", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-004", "truck": "MH35AJ4471", "tripNo": 4, "date": "2026-07-24", "unloadDate": "2026-07-24", "driver": "Sachin", "from": "chargaon, badegaon, savner", "fromPlant": "rohera", "to": "Rajapur", "toPlant": "javed", "distance": null, "materialNote": "", "loadGross": 52680.0, "loadTare": 15070.0, "loadNet": 37610.0, "loadRate": 200.0, "loadPlace": "Badegaon", "loadBhatta": 0, "unloadGross": 52730.0, "unloadTare": 15050.0, "unloadNet": 37680.0, "unloadRate": 200.0, "unloadPlace": "sundhartola, tumsar", "unloadBhatta": 0, "notes": "rejected Rohera", "status": "Rejected" },
+    { "id": "TRP-4471-005", "truck": "MH35AJ4471", "tripNo": 5, "date": "2026-07-25", "unloadDate": "2026-07-25", "driver": "Sachin", "from": "kurmuda", "fromPlant": "javed", "to": "khairlanji", "toPlant": "param", "distance": 30.0, "materialNote": "", "loadGross": 52840.0, "loadTare": 15050.0, "loadNet": 37790.0, "loadRate": 200.0, "loadPlace": "sundhartola, tumsar", "loadBhatta": 500.0, "unloadGross": 52640.0, "unloadTare": 14910.0, "unloadNet": 37730.0, "unloadRate": 300.0, "unloadPlace": "bhorgad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-006", "truck": "MH35AJ4471", "tripNo": 6, "date": "2026-08-08", "unloadDate": "2026-08-08", "driver": "Sachin", "from": "Dongri", "fromPlant": "", "to": "khairlanji", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 49090.0, "loadTare": 15040.0, "loadNet": 34050.0, "loadRate": null, "loadPlace": "", "loadBhatta": 200.0, "unloadGross": 48810.0, "unloadTare": 14910.0, "unloadNet": 33900.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-007", "truck": "MH35AJ4471", "tripNo": 7, "date": "2026-08-12", "unloadDate": "2026-08-12", "driver": "Hashim Khan", "from": "Dongri", "fromPlant": "", "to": "kumbhli", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 49040.0, "loadTare": 15000.0, "loadNet": 34040.0, "loadRate": null, "loadPlace": "", "loadBhatta": 200.0, "unloadGross": 48500.0, "unloadTare": 14910.0, "unloadNet": 33590.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "hashim khan driver", "status": "Completed" },
+    { "id": "TRP-4471-008", "truck": "MH35AJ4471", "tripNo": 8, "date": "2026-08-13", "unloadDate": "2026-08-14", "driver": "Sachin", "from": "Dewhadi", "fromPlant": "", "to": "Pathari", "toPlant": "UV creation", "distance": null, "materialNote": "", "loadGross": 49700.0, "loadTare": 15150.0, "loadNet": 34550.0, "loadRate": 200.0, "loadPlace": "", "loadBhatta": 600.0, "unloadGross": 49810.0, "unloadTare": 15100.0, "unloadNet": 34710.0, "unloadRate": 250.0, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-009", "truck": "MH35AJ4471", "tripNo": 9, "date": "2026-08-14", "unloadDate": "2026-08-14", "driver": "Sachin", "from": "Dongri", "fromPlant": "", "to": "kumbhli", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 49490.0, "loadTare": 15140.0, "loadNet": 34350.0, "loadRate": 200.0, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49020.0, "unloadTare": 14910.0, "unloadNet": 34110.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-010", "truck": "MH35AJ4471", "tripNo": 10, "date": "2026-08-16", "unloadDate": "2026-08-16", "driver": "Sachin", "from": "kurmuda", "fromPlant": "javed", "to": "kumahali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 53550.0, "loadTare": 15010.0, "loadNet": 38540.0, "loadRate": 200.0, "loadPlace": "sundhartola", "loadBhatta": 500.0, "unloadGross": 53440.0, "unloadTare": 14910.0, "unloadNet": 38530.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-011", "truck": "MH35AJ4471", "tripNo": 11, "date": "2026-08-18", "unloadDate": "2026-08-18", "driver": "Sachin", "from": "Rajapur", "fromPlant": "javed", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 49010.0, "loadTare": 15100.0, "loadNet": 33910.0, "loadRate": 200.0, "loadPlace": "sundhartola", "loadBhatta": 500.0, "unloadGross": 48850.0, "unloadTare": 14910.0, "unloadNet": 33940.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-012", "truck": "MH35AJ4471", "tripNo": 12, "date": "2026-08-19", "unloadDate": "2026-08-19", "driver": "Sachin", "from": "pauniya", "fromPlant": "Sukhdev prasad goenka", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": null, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-013", "truck": "MH35AJ4471", "tripNo": 13, "date": "2026-08-19", "unloadDate": "2026-08-19", "driver": "Sachin", "from": "pauniya", "fromPlant": "Sukhdev prasad goenka", "to": "sundhartola", "toPlant": "pintu", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 50370.0, "unloadTare": 15140.0, "unloadNet": 35230.0, "unloadRate": 200.0, "unloadPlace": "sundhartola", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-014", "truck": "MH35AJ4471", "tripNo": 14, "date": "2026-08-20", "unloadDate": "2026-08-20", "driver": "Sachin", "from": "rajapur", "fromPlant": "javed", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 42400.0, "loadTare": 15140.0, "loadNet": 27260.0, "loadRate": 200.0, "loadPlace": "sundhartola", "loadBhatta": 0, "unloadGross": 42280.0, "unloadTare": 14910.0, "unloadNet": 27370.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-015", "truck": "MH35AJ4471", "tripNo": 15, "date": "2026-08-21", "unloadDate": "2026-08-21", "driver": "Sachin", "from": "rajapur", "fromPlant": "javed", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 49000.0, "loadTare": 15090.0, "loadNet": 33910.0, "loadRate": 200.0, "loadPlace": "sundhartola", "loadBhatta": 0, "unloadGross": 48950.0, "unloadTare": 14910.0, "unloadNet": 34040.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-016", "truck": "MH35AJ4471", "tripNo": 16, "date": "2026-08-22", "unloadDate": "2026-08-22", "driver": "Sachin", "from": "pauniya", "fromPlant": "sukhdeo prasad goenka", "to": "Deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 47480.0, "loadTare": 15250.0, "loadNet": 32230.0, "loadRate": null, "loadPlace": "pouniya mines", "loadBhatta": 0, "unloadGross": 55530.0, "unloadTare": 15090.0, "unloadNet": 40440.0, "unloadRate": 120.0, "unloadPlace": "amgaon", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-017", "truck": "MH35AJ4471", "tripNo": 17, "date": "2026-08-24", "unloadDate": "2026-08-25", "driver": "Sachin", "from": "deori", "fromPlant": "", "to": "pathri", "toPlant": "UV creation", "distance": null, "materialNote": "", "loadGross": 52950.0, "loadTare": 15110.0, "loadNet": 37840.0, "loadRate": 0.0, "loadPlace": "A P agrawal deori", "loadBhatta": 0, "unloadGross": 53560.0, "unloadTare": 15320.0, "unloadNet": 38240.0, "unloadRate": 500.0, "unloadPlace": "pathri", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-018", "truck": "MH35AJ4471", "tripNo": 18, "date": "2026-08-25", "unloadDate": "2026-08-26", "driver": "Sachin", "from": "sundhartola", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 44580.0, "loadTare": 15290.0, "loadNet": 29290.0, "loadRate": 200.0, "loadPlace": "sundhartola", "loadBhatta": 0, "unloadGross": 44520.0, "unloadTare": 14910.0, "unloadNet": 29610.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-019", "truck": "MH35AJ4471", "tripNo": 19, "date": "2026-08-26", "unloadDate": "2026-08-26", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 47540.0, "loadTare": 15130.0, "loadNet": 32410.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": null, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-020", "truck": "MH35AJ4471", "tripNo": 20, "date": "2026-08-27", "unloadDate": "2026-08-27", "driver": "Sachin", "from": "deori", "fromPlant": "", "to": "katabamni", "toPlant": "", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 48990.0, "unloadTare": 15075.0, "unloadNet": 33915.0, "unloadRate": 200.0, "unloadPlace": "khapa", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-021", "truck": "MH35AJ4471", "tripNo": 21, "date": "2026-08-27", "unloadDate": "2026-08-27", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 49470.0, "loadTare": 15080.0, "loadNet": 34390.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49480.0, "unloadTare": 14910.0, "unloadNet": 34570.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-022", "truck": "MH35AJ4471", "tripNo": 22, "date": "2026-08-28", "unloadDate": "2026-08-28", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 48460.0, "loadTare": 15090.0, "loadNet": 33370.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 48510.0, "unloadTare": 14910.0, "unloadNet": 33600.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-023", "truck": "MH35AJ4471", "tripNo": 23, "date": "2026-08-29", "unloadDate": "2026-08-29", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "kumbhali", "toPlant": "Param", "distance": null, "materialNote": "", "loadGross": 48910.0, "loadTare": 15020.0, "loadNet": 33890.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 48870.0, "unloadTare": 14910.0, "unloadNet": 33960.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-024", "truck": "MH35AJ4471", "tripNo": 24, "date": "2026-08-30", "unloadDate": "2026-08-30", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 49310.0, "loadTare": 15110.0, "loadNet": 34200.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49370.0, "unloadTare": 14910.0, "unloadNet": 34460.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-025", "truck": "MH35AJ4471", "tripNo": 25, "date": "2026-08-31", "unloadDate": "2026-09-01", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 47700.0, "loadTare": 15090.0, "loadNet": 32610.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 46990.0, "unloadTare": 15000.0, "unloadNet": 31990.0, "unloadRate": 0.0, "unloadPlace": "deori", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-026", "truck": "MH35AJ4471", "tripNo": 26, "date": "2026-09-01", "unloadDate": "2026-09-01", "driver": "Sachin", "from": "deori", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 47130.0, "unloadTare": 14910.0, "unloadNet": 32220.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-027", "truck": "MH35AJ4471", "tripNo": 27, "date": "2026-09-03", "unloadDate": "2026-09-04", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 47890.0, "loadTare": 15200.0, "loadNet": 32690.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49280.0, "unloadTare": 15010.0, "unloadNet": 34270.0, "unloadRate": 0.0, "unloadPlace": "deori", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-028", "truck": "MH35AJ4471", "tripNo": 28, "date": "2026-09-04", "unloadDate": "2026-09-05", "driver": "Sachin", "from": "deori", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49390.0, "unloadTare": 14910.0, "unloadNet": 34480.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-029", "truck": "MH35AJ4471", "tripNo": 29, "date": "2026-09-05", "unloadDate": "2026-09-05", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 44640.0, "loadTare": 15210.0, "loadNet": 29430.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 44810.0, "unloadTare": 14910.0, "unloadNet": 29900.0, "unloadRate": 300.0, "unloadPlace": "bhorghad", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-030", "truck": "MH35AJ4471", "tripNo": 30, "date": "2026-09-07", "unloadDate": "2026-09-08", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 47860.0, "loadTare": 15110.0, "loadNet": 32750.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": null, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-031", "truck": "MH35AJ4471", "tripNo": 31, "date": "2026-09-09", "unloadDate": "2026-09-09", "driver": "Sachin", "from": "kurmuda", "fromPlant": "javed", "to": "badegaon, savner", "toPlant": "rohera", "distance": null, "materialNote": "", "loadGross": 48370.0, "loadTare": 15370.0, "loadNet": 33000.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 48020.0, "unloadTare": 15185.0, "unloadNet": 32835.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-032", "truck": "MH35AJ4471", "tripNo": 32, "date": "2026-09-12", "unloadDate": "2026-09-12", "driver": "Sachin", "from": "pauniya", "fromPlant": "Sukhdev Prasad goenka", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 56470.0, "unloadTare": 15270.0, "unloadNet": 41200.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-033", "truck": "MH35AJ4471", "tripNo": 33, "date": "2026-09-14", "unloadDate": "2026-09-15", "driver": "Sachin", "from": "deori", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 45990.0, "loadTare": 15010.0, "loadNet": 30980.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 45960.0, "unloadTare": 14910.0, "unloadNet": 31050.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-034", "truck": "MH35AJ4471", "tripNo": 34, "date": "2026-09-15", "unloadDate": "2026-09-16", "driver": "Sachin", "from": "pauniya", "fromPlant": "Sukhdev Prasad goenka", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 47600.0, "loadTare": 15190.0, "loadNet": 32410.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 56390.0, "unloadTare": null, "unloadNet": null, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-035", "truck": "MH35AJ4471", "tripNo": 35, "date": "2026-09-16", "unloadDate": "2026-09-16", "driver": "Sachin", "from": "dongargaon", "fromPlant": "", "to": "katabamni", "toPlant": "", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 46225.0, "unloadTare": 15215.0, "unloadNet": 31010.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-036", "truck": "MH35AJ4471", "tripNo": 36, "date": "2026-09-17", "unloadDate": "2026-09-17", "driver": "Sachin", "from": "sundhartola", "fromPlant": "pintu", "to": "pathari", "toPlant": "U V creation", "distance": null, "materialNote": "", "loadGross": 51550.0, "loadTare": 15250.0, "loadNet": 36300.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 51180.0, "unloadTare": 15180.0, "unloadNet": 36000.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-037", "truck": "MH35AJ4471", "tripNo": 37, "date": "2026-09-19", "unloadDate": "2026-09-19", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 47340.0, "loadTare": 15100.0, "loadNet": 32240.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 47510.0, "unloadTare": 14910.0, "unloadNet": 32600.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-038", "truck": "MH35AJ4471", "tripNo": 38, "date": "2026-09-20", "unloadDate": "2026-09-20", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 47130.0, "loadTare": 15130.0, "loadNet": 32000.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": null, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-039", "truck": "MH35AJ4471", "tripNo": 39, "date": "2026-09-20", "unloadDate": "2026-09-21", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "katebamni", "toPlant": "", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": 32000.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 47260.0, "unloadTare": 15200.0, "unloadNet": 32060.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-040", "truck": "MH35AJ4471", "tripNo": 40, "date": "2026-09-21", "unloadDate": "2026-09-22", "driver": "Sachin", "from": "munsar", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 50150.0, "loadTare": 15100.0, "loadNet": 35050.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 50310.0, "unloadTare": 15100.0, "unloadNet": 35210.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-041", "truck": "MH35AJ4471", "tripNo": 41, "date": "2026-09-22", "unloadDate": "2026-09-22", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 47490.0, "loadTare": 15190.0, "loadNet": 32300.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 47460.0, "unloadTare": 14910.0, "unloadNet": 32550.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-042", "truck": "MH35AJ4471", "tripNo": 42, "date": "2026-09-23", "unloadDate": "2026-09-23", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 47450.0, "loadTare": 15150.0, "loadNet": 32300.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 47660.0, "unloadTare": 14910.0, "unloadNet": 32750.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-043", "truck": "MH35AJ4471", "tripNo": 43, "date": "2026-09-24", "unloadDate": "2026-09-24", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "kumbhali", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 45080.0, "loadTare": 15080.0, "loadNet": 30000.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 45210.0, "unloadTare": 14910.0, "unloadNet": 30300.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-044", "truck": "MH35AJ4471", "tripNo": 44, "date": "2026-09-25", "unloadDate": "2026-09-25", "driver": "Sachin", "from": "Mansar", "fromPlant": "", "to": "Deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 49790.0, "loadTare": 15170.0, "loadNet": 34620.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49900.0, "unloadTare": 15050.0, "unloadNet": 34850.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-045", "truck": "MH35AJ4471", "tripNo": 45, "date": "2026-09-26", "unloadDate": "2026-09-26", "driver": "Sachin", "from": "Deori", "fromPlant": "", "to": "Katebamni", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 43290.0, "loadTare": 15100.0, "loadNet": 28190.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": null, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-046", "truck": "MH35AJ4471", "tripNo": 46, "date": "2026-09-27", "unloadDate": "2026-09-27", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "kumbli", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 47390.0, "loadTare": 15390.0, "loadNet": 32000.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": null, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-047", "truck": "MH35AJ4471", "tripNo": 47, "date": "2026-09-27", "unloadDate": "2026-09-27", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "katebamni", "toPlant": "", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": 32000.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 47420.0, "unloadTare": 15200.0, "unloadNet": 32220.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-048", "truck": "MH35AJ4471", "tripNo": 48, "date": "2026-09-28", "unloadDate": "2026-09-28", "driver": "Sachin", "from": "Mansar", "fromPlant": "", "to": "Deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 48110.0, "loadTare": 15090.0, "loadNet": 33020.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 48170.0, "unloadTare": 15050.0, "unloadNet": 33120.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-049", "truck": "MH35AJ4471", "tripNo": 49, "date": "2026-09-29", "unloadDate": "2026-09-29", "driver": "Sachin", "from": "pauniya", "fromPlant": "Sukhdev Prasad goenka", "to": "katebamni", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 47210.0, "loadTare": 15210.0, "loadNet": 32000.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 57430.0, "unloadTare": 15200.0, "unloadNet": 42230.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-050", "truck": "MH35AJ4471", "tripNo": 50, "date": "2026-09-30", "unloadDate": "2026-09-30", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "kumbli", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 47800.0, "loadTare": 15040.0, "loadNet": 32760.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 48020.0, "unloadTare": 14910.0, "unloadNet": 33110.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-051", "truck": "MH35AJ4471", "tripNo": 51, "date": "2026-10-02", "unloadDate": "2026-10-02", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "kumbli", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 47060.0, "loadTare": 15060.0, "loadNet": 32000.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 47180.0, "unloadTare": 14910.0, "unloadNet": 32270.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-052", "truck": "MH35AJ4471", "tripNo": 52, "date": "2026-10-02", "unloadDate": "2026-10-02", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "kumbli", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 52120.0, "unloadTare": 14910.0, "unloadNet": 37210.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-053", "truck": "MH35AJ4471", "tripNo": 53, "date": "2026-10-03", "unloadDate": "2026-10-03", "driver": "Sachin", "from": "kurmuda", "fromPlant": "navnath industries", "to": "kumbli", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 53620.0, "loadTare": 15100.0, "loadNet": 38520.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 53460.0, "unloadTare": 14910.0, "unloadNet": 38550.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-054", "truck": "MH35AJ4471", "tripNo": 54, "date": "2026-10-04", "unloadDate": "2026-10-04", "driver": "Sachin", "from": "mansar", "fromPlant": "", "to": "selwa", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 49570.0, "loadTare": 15070.0, "loadNet": 34500.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49590.0, "unloadTare": 15090.0, "unloadNet": 34500.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-055", "truck": "MH35AJ4471", "tripNo": 55, "date": "2026-10-07", "unloadDate": "2026-10-07", "driver": "Sachin", "from": "mansar", "fromPlant": "", "to": "selwa", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 49520.0, "loadTare": 15100.0, "loadNet": 34420.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49280.0, "unloadTare": 14950.0, "unloadNet": 34330.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-056", "truck": "MH35AJ4471", "tripNo": 56, "date": "2026-10-08", "unloadDate": "2026-10-08", "driver": "Sachin", "from": "rajapur", "fromPlant": "javed", "to": "badegaon", "toPlant": "rohera", "distance": null, "materialNote": "", "loadGross": 45070.0, "loadTare": 15130.0, "loadNet": 29940.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 44730.0, "unloadTare": 15025.0, "unloadNet": 29705.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-057", "truck": "MH35AJ4471", "tripNo": 57, "date": "2026-10-09", "unloadDate": "2026-10-09", "driver": "Sachin", "from": "mansar", "fromPlant": "", "to": "selwa", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 49510.0, "loadTare": 15030.0, "loadNet": 34480.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49400.0, "unloadTare": 15010.0, "unloadNet": 34390.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-058", "truck": "MH35AJ4471", "tripNo": 58, "date": "2026-10-10", "unloadDate": "2026-10-10", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "sundhartola", "toPlant": "yasin", "distance": null, "materialNote": "lumps", "loadGross": 47590.0, "loadTare": 15040.0, "loadNet": 32550.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 60090.0, "unloadTare": 15020.0, "unloadNet": 45070.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-059", "truck": "MH35AJ4471", "tripNo": 59, "date": "2026-10-11", "unloadDate": "2026-10-11", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "sundhartola", "toPlant": "yasin", "distance": null, "materialNote": "lumps", "loadGross": 44520.0, "loadTare": 14960.0, "loadNet": 29560.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 62020.0, "unloadTare": 15010.0, "unloadNet": 47010.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-060", "truck": "MH35AJ4471", "tripNo": 60, "date": "2026-10-12", "unloadDate": "2026-10-12", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "selwa", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 48970.0, "loadTare": 14910.0, "loadNet": 34060.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 48900.0, "unloadTare": 14850.0, "unloadNet": 34050.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-061", "truck": "MH35AJ4471", "tripNo": 61, "date": "2026-10-13", "unloadDate": "2026-10-13", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "selwa", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 49230.0, "loadTare": 14920.0, "loadNet": 34310.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49050.0, "unloadTare": 14860.0, "unloadNet": 34190.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-062", "truck": "MH35AJ4471", "tripNo": 62, "date": "2026-10-14", "unloadDate": "2026-10-14", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 47340.0, "loadTare": 14940.0, "loadNet": 32400.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 47410.0, "unloadTare": 15040.0, "unloadNet": 32370.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-063", "truck": "MH35AJ4471", "tripNo": 63, "date": "2026-10-15", "unloadDate": "2026-10-15", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 46610.0, "loadTare": 15130.0, "loadNet": 31480.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 46670.0, "unloadTare": 15160.0, "unloadNet": 31510.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-064", "truck": "MH35AJ4471", "tripNo": 64, "date": "2026-10-16", "unloadDate": "2026-10-16", "driver": "Sachin", "from": "deori", "fromPlant": "", "to": "badegaon", "toPlant": "rohera", "distance": null, "materialNote": "", "loadGross": 51210.0, "loadTare": 15160.0, "loadNet": 36050.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 51075.0, "unloadTare": 15110.0, "unloadNet": 35965.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-065", "truck": "MH35AJ4471", "tripNo": 65, "date": "2026-10-17", "unloadDate": "2026-10-17", "driver": "Sachin", "from": "badegaon", "fromPlant": "rohera", "to": "khairlangi", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 44480.0, "loadTare": 15115.0, "loadNet": 29365.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 44500.0, "unloadTare": 14910.0, "unloadNet": 29590.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-066", "truck": "MH35AJ4471", "tripNo": 66, "date": "2026-10-18", "unloadDate": "2026-10-18", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "selwa", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 49220.0, "loadTare": 15040.0, "loadNet": 34180.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": 34180.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-067", "truck": "MH35AJ4471", "tripNo": 67, "date": "2026-10-19", "unloadDate": "2026-10-19", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "kumbli", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": 32230.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 47180.0, "unloadTare": 14910.0, "unloadNet": 32270.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-068", "truck": "MH35AJ4471", "tripNo": 68, "date": "2026-10-19", "unloadDate": "2026-10-19", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "kumbli", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 50670.0, "unloadTare": 14910.0, "unloadNet": 35760.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-069", "truck": "MH35AJ4471", "tripNo": 69, "date": "2026-10-21", "unloadDate": "2026-10-21", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "selwa", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 49340.0, "loadTare": 15010.0, "loadNet": 34330.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": 34330.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-070", "truck": "MH35AJ4471", "tripNo": 70, "date": "2026-10-22", "unloadDate": "2026-10-22", "driver": "Sachin", "from": "pauniya", "fromPlant": "", "to": "sundhartola", "toPlant": "yasin", "distance": null, "materialNote": "", "loadGross": 45040.0, "loadTare": 14980.0, "loadNet": 30060.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 59640.0, "unloadTare": 15080.0, "unloadNet": 44560.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-071", "truck": "MH35AJ4471", "tripNo": 71, "date": "2026-10-23", "unloadDate": "2026-10-23", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "selwa", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 49380.0, "loadTare": 15010.0, "loadNet": 34370.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49070.0, "unloadTare": 14880.0, "unloadNet": 34190.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-072", "truck": "MH35AJ4471", "tripNo": 72, "date": "2026-10-24", "unloadDate": "2026-10-24", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 46870.0, "loadTare": 15010.0, "loadNet": 31860.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": null, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-073", "truck": "MH35AJ4471", "tripNo": 73, "date": "2026-10-25", "unloadDate": "2026-10-25", "driver": "Sachin", "from": "deori", "fromPlant": "", "to": "badegaon", "toPlant": "rohera", "distance": null, "materialNote": "", "loadGross": 46900.0, "loadTare": 15310.0, "loadNet": 31590.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 48430.0, "unloadTare": 15080.0, "unloadNet": 33350.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-074", "truck": "MH35AJ4471", "tripNo": 74, "date": "2026-10-26", "unloadDate": "2026-10-26", "driver": "Sachin", "from": "MUNSAR", "fromPlant": "", "to": "selwa", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 48880.0, "loadTare": 15070.0, "loadNet": 33810.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 48470.0, "unloadTare": 14910.0, "unloadNet": 33560.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-075", "truck": "MH35AJ4471", "tripNo": 75, "date": "2026-10-27", "unloadDate": "2026-10-27", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 47080.0, "loadTare": 14990.0, "loadNet": 32090.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": null, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-076", "truck": "MH35AJ4471", "tripNo": 76, "date": "2026-10-28", "unloadDate": "2026-10-28", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "sundhartola", "toPlant": "yasin", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 47020.0, "unloadTare": 15170.0, "unloadNet": 31850.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-077", "truck": "MH35AJ4471", "tripNo": 77, "date": "2026-10-29", "unloadDate": "2026-10-29", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "kumbhli", "toPlant": "param", "distance": null, "materialNote": "", "loadGross": 49040.0, "loadTare": 15060.0, "loadNet": 33980.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49240.0, "unloadTare": 14910.0, "unloadNet": 34330.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-078", "truck": "MH35AJ4471", "tripNo": 78, "date": "2026-10-30", "unloadDate": "2026-10-30", "driver": "Sachin", "from": "dongri", "fromPlant": "", "to": "selwa", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 49330.0, "loadTare": 14980.0, "loadNet": 34350.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 49200.0, "unloadTare": 14890.0, "unloadNet": 34310.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-079", "truck": "MH35AJ4471", "tripNo": 79, "date": "2026-10-31", "unloadDate": "2026-10-31", "driver": "Sachin", "from": "ukwa", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": 46810.0, "loadTare": 15000.0, "loadNet": 31810.0, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 46660.0, "unloadTare": 15310.0, "unloadNet": 31350.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-080", "truck": "MH35AJ4471", "tripNo": 80, "date": "2026-11-01", "unloadDate": "2026-11-01", "driver": "Sachin", "from": "dongargaon", "fromPlant": "", "to": "deori", "toPlant": "", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 53040.0, "unloadTare": 15200.0, "unloadNet": 37840.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-4471-081", "truck": "MH35AJ4471", "tripNo": 81, "date": "2026-11-01", "unloadDate": "2026-11-01", "driver": "Sachin", "from": "dongargaon", "fromPlant": "", "to": "katebamni", "toPlant": "", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": null, "loadPlace": "", "loadBhatta": 0, "unloadGross": 52360.0, "unloadTare": 15130.0, "unloadNet": 37230.0, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "", "status": "Completed" },
+    { "id": "TRP-9164-001", "truck": "CG08BD9164", "tripNo": 1, "date": "2026-07-20", "unloadDate": "2026-07-20", "driver": "Raja", "from": "balodabazar", "fromPlant": "", "to": "kamptee", "toPlant": "", "distance": null, "materialNote": "", "loadGross": null, "loadTare": null, "loadNet": null, "loadRate": 1100.0, "loadPlace": "", "loadBhatta": 0, "unloadGross": null, "unloadTare": null, "unloadNet": null, "unloadRate": null, "unloadPlace": "", "unloadBhatta": 0, "notes": "Imported from CG08BD9164 sheet", "status": "Completed" }
+  ],
+  "expenses": [
+    { "id": "EXP-001", "truck": "MH35AJ4471", "tripId": "TRP-4471-001", "date": "2026-07-20", "category": "Diesel", "pump": "Cash / Highway", "litres": 175.0, "amount": 17426.0, "paymentStatus": "Paid", "note": "disel | 20/07/26 | 18:21:00 | 175 litre | 17426" },
+    { "id": "EXP-002", "truck": "MH35AJ4471", "tripId": "TRP-4471-001", "date": "2026-07-21", "category": "Misc / Operations", "amount": 800.0, "paymentStatus": "Paid", "note": "additional | tyre puncture | 21/07/26 | 800 Rs | Sachin paid" },
+    { "id": "EXP-003", "truck": "MH35AJ4471", "tripId": "TRP-4471-002", "date": "2026-07-21", "category": "Toll / FASTag", "amount": 1000.0, "paymentStatus": "Paid", "note": "fasttag | 1000" },
+    { "id": "EXP-004", "truck": "MH35AJ4471", "tripId": "TRP-4471-002", "date": "2026-07-21", "category": "RTO / Docs / Kata", "amount": 1000.0, "paymentStatus": "Paid", "note": "RTO entry | 1000 | kalyani travels | Sachin" },
+    { "id": "EXP-005", "truck": "MH35AJ4471", "tripId": "TRP-4471-002", "date": "2026-07-22", "category": "Urea / AdBlue", "amount": 1400.0, "paymentStatus": "Paid", "note": "urea bucket | 1400 | 22/07/26 | Sachin" },
+    { "id": "EXP-006", "truck": "MH35AJ4471", "tripId": "TRP-4471-003", "date": "2026-07-23", "category": "Diesel", "pump": "Cash / Highway", "litres": 125.0, "amount": 12450.0, "paymentStatus": "Paid", "note": "disel | 23/07/26 | 18:32:00 | 125 litre | 12450" },
+    { "id": "EXP-007", "truck": "MH35AJ4471", "tripId": "TRP-4471-004", "date": "2026-07-24", "category": "RTO / Docs / Kata", "amount": 10000.0, "paymentStatus": "Paid", "note": "transport commissioner | 10000" },
+    { "id": "EXP-008", "truck": "MH35AJ4471", "tripId": "TRP-4471-004", "date": "2026-07-24", "category": "RTO / Docs / Kata", "amount": 200.0, "paymentStatus": "Paid", "note": "kata | 200 | Sachin" },
+    { "id": "EXP-009", "truck": "MH35AJ4471", "tripId": "TRP-4471-004", "date": "2026-07-24", "category": "Tyre & Puncture", "amount": 570.0, "paymentStatus": "Paid", "note": "tyre puncture | 570 | Sachin" },
+    { "id": "EXP-010", "truck": "MH35AJ4471", "tripId": "TRP-4471-004", "date": "2026-07-24", "category": "Tyre & Puncture", "amount": 50.0, "paymentStatus": "Paid", "note": "tyre hawa | 50 | Sachin" },
+    { "id": "EXP-011", "truck": "MH35AJ4471", "tripId": "TRP-4471-004", "date": "2026-07-25", "category": "Diesel", "pump": "Cash / Highway", "litres": 40.0, "amount": 3985.0, "paymentStatus": "Paid", "note": "disel | 25/07/26 | 11:30:00 | 40 litre | 3985" },
+    { "id": "EXP-012", "truck": "MH35AJ4471", "tripId": "TRP-4471-005", "date": "2026-07-25", "category": "Diesel", "pump": "Cash / Highway", "litres": 75.0, "amount": 7461.0, "paymentStatus": "Paid", "note": "disel | 25/07/26 | 21:57:00 | 75 litre | 7461" },
+    { "id": "EXP-013", "truck": "MH35AJ4471", "tripId": "TRP-4471-005", "date": "2026-07-27", "category": "Tyre & Puncture", "amount": 1500.0, "paymentStatus": "Paid", "note": "tipper repair | 27/07/26 | 1500 | tyre puncher | manish" },
+    { "id": "EXP-014", "truck": "MH35AJ4471", "tripId": "TRP-4471-005", "date": "2026-07-27", "category": "Tyre & Puncture", "amount": 1000.0, "paymentStatus": "Paid", "note": "27/07/26 | 1000 | alignment | Sachin" },
+    { "id": "EXP-015", "truck": "MH35AJ4471", "tripId": "TRP-4471-005", "date": "2026-08-04", "category": "Maintenance & Repair", "amount": 431.0, "paymentStatus": "Paid", "note": "serviceing mahalgaon | 2026-04-08 00:00:00 | arya motors | 431" },
+    { "id": "EXP-016", "truck": "MH35AJ4471", "tripId": "TRP-4471-006", "date": "2026-08-07", "category": "Diesel", "pump": "Cash / Highway", "litres": 40.0, "amount": 3983.0, "paymentStatus": "Paid", "note": "disel | 2026-08-07 00:00:00 | 40 litre | 3983" },
+    { "id": "EXP-017", "truck": "MH35AJ4471", "tripId": "TRP-4471-006", "date": "2026-08-07", "category": "RTO / Docs / Kata", "amount": 100.0, "paymentStatus": "Paid", "note": "loading parchi | 100" },
+    { "id": "EXP-018", "truck": "MH35AJ4471", "tripId": "TRP-4471-007", "date": "2026-08-12", "category": "Diesel", "pump": "Cash / Highway", "litres": 40.0, "amount": 3972.0, "paymentStatus": "Paid", "note": "disel | 2026-12-08 00:00:00 | 40 litre | 3972" },
+    { "id": "EXP-019", "truck": "MH35AJ4471", "tripId": "TRP-4471-007", "date": "2026-08-12", "category": "Tyre & Puncture", "amount": 600.0, "paymentStatus": "Paid", "note": "puncture | 600" },
+    { "id": "EXP-020", "truck": "MH35AJ4471", "tripId": "TRP-4471-008", "date": "2026-08-13", "category": "Urea / AdBlue", "amount": 1300.0, "paymentStatus": "Paid", "note": "urea | 13/8/26 | 1300" },
+    { "id": "EXP-021", "truck": "MH35AJ4471", "tripId": "TRP-4471-008", "date": "2026-08-13", "category": "Diesel", "pump": "Jio-bp", "litres": 60.0, "amount": 5956.0, "paymentStatus": "Paid", "note": "disel (jio) | 13/8/26 | 60 litre | 5956" },
+    { "id": "EXP-022", "truck": "MH35AJ4471", "tripId": "TRP-4471-009", "date": "2026-08-14", "category": "Tyre & Puncture", "amount": 100.0, "paymentStatus": "Paid", "note": "tyre open puncture | 100" },
+    { "id": "EXP-023", "truck": "MH35AJ4471", "tripId": "TRP-4471-009", "date": "2026-08-14", "category": "Diesel", "pump": "Cash / Highway", "litres": 40.0, "amount": 4047.0, "paymentStatus": "Paid", "note": "disel | 40 litre | 4047" },
+    { "id": "EXP-024", "truck": "MH35AJ4471", "tripId": "TRP-4471-009", "date": "2026-08-14", "category": "RTO / Docs / Kata", "amount": 100.0, "paymentStatus": "Paid", "note": "loading parchi | 100" },
+    { "id": "EXP-025", "truck": "MH35AJ4471", "tripId": "TRP-4471-010", "date": "2026-08-16", "category": "Diesel", "pump": "Cash / Highway", "litres": 10.0, "amount": 995.0, "paymentStatus": "Paid", "note": "disel | 16/8/26 | 10 litre | 995" },
+    { "id": "EXP-026", "truck": "MH35AJ4471", "tripId": "TRP-4471-010", "date": "2026-08-16", "category": "Diesel", "pump": "Cash / Highway", "litres": 75.0, "amount": 7445.0, "paymentStatus": "Paid", "note": "disel | 16/8/26 | 75 litre | 7445" },
+    { "id": "EXP-027", "truck": "MH35AJ4471", "tripId": "TRP-4471-012", "date": "2026-08-19", "category": "Diesel", "pump": "Nayara Sihora (Shubham Bhaiya)", "litres": 75.0, "amount": 7455.0, "paymentStatus": "Unpaid", "note": "disel (sihora, nayara, shubham bhaiya) | 19/8/26 | 75 litre | 7455 | payment not made" },
+    { "id": "EXP-028", "truck": "MH35AJ4471", "tripId": "TRP-4471-012", "date": "2026-08-19", "category": "Diesel", "pump": "Nayara Sihora (Shubham Bhaiya)", "litres": 50.0, "amount": 4970.0, "paymentStatus": "Unpaid", "note": "disel (sihora, nayara, shubham bhaiya) | 19/8/26 | 50 litre | 4970 | payment not made" },
+    { "id": "EXP-029", "truck": "MH35AJ4471", "tripId": "TRP-4471-012", "date": "2016-08-19", "category": "Toll / FASTag", "amount": 500.0, "paymentStatus": "Paid", "note": "nandi toll | 19/8/16 | 500" },
+    { "id": "EXP-030", "truck": "MH35AJ4471", "tripId": "TRP-4471-012", "date": "2026-08-19", "category": "Diesel", "pump": "Nayara Sihora (Shubham Bhaiya)", "litres": 75.0, "amount": 7455.0, "paymentStatus": "Paid", "note": "disel (sihora, nayara, shubham bhaiya) | 19/8/26 | 75 litre | 7455" },
+    { "id": "EXP-031", "truck": "MH35AJ4471", "tripId": "TRP-4471-012", "date": "2026-08-19", "category": "Toll / FASTag", "amount": 500.0, "paymentStatus": "Paid", "note": "toll | 19/8/26 | 500" },
+    { "id": "EXP-032", "truck": "MH35AJ4471", "tripId": "TRP-4471-014", "date": "2026-08-20", "category": "Tyre & Puncture", "amount": 240.0, "paymentStatus": "Paid", "note": "tyre phata | 240" },
+    { "id": "EXP-033", "truck": "MH35AJ4471", "tripId": "TRP-4471-015", "date": "2026-08-21", "category": "Urea / AdBlue", "amount": 1400.0, "paymentStatus": "Paid", "note": "urea bucket | 21/8/26 | 1400" },
+    { "id": "EXP-034", "truck": "MH35AJ4471", "tripId": "TRP-4471-016", "date": "2026-08-22", "category": "Diesel", "pump": "Nayara Sihora (Shubham Bhaiya)", "litres": 125.0, "amount": 12426.0, "paymentStatus": "Paid", "note": "disel (sihora, nayara, shubham bhaiya) | 2026-08-22 00:00:00 | 125 litre | 12426" },
+    { "id": "EXP-035", "truck": "MH35AJ4471", "tripId": "TRP-4471-017", "date": "2026-08-24", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 220.0, "amount": 21918.0, "paymentStatus": "Paid", "note": "disel deori anil fuels | 2026-08-24 00:00:00 | 220 litre | 21918" },
+    { "id": "EXP-036", "truck": "MH35AJ4471", "tripId": "TRP-4471-017", "date": "2026-08-24", "category": "Urea / AdBlue", "amount": 0, "paymentStatus": "Unpaid", "note": "urea bucket deori anil fuels | 2026-08-24 00:00:00" },
+    { "id": "EXP-037", "truck": "MH35AJ4471", "tripId": "TRP-4471-018", "date": "2026-08-26", "category": "RTO / Docs / Kata", "amount": 200.0, "paymentStatus": "Paid", "note": "builty | 2026-08-26 00:00:00 | 200" },
+    { "id": "EXP-038", "truck": "MH35AJ4471", "tripId": "TRP-4471-019", "date": "2026-08-26", "category": "Tyre & Puncture", "amount": 450.0, "paymentStatus": "Paid", "note": "tyre puncture | 450" },
+    { "id": "EXP-039", "truck": "MH35AJ4471", "tripId": "TRP-4471-020", "date": "2026-08-27", "category": "Toll / FASTag", "amount": 1000.0, "paymentStatus": "Paid", "note": "fasttag | 1000" },
+    { "id": "EXP-040", "truck": "MH35AJ4471", "tripId": "TRP-4471-020", "date": "2026-08-27", "category": "Diesel", "pump": "Cash / Highway", "litres": 125.0, "amount": 12408.0, "paymentStatus": "Paid", "note": "disel | 125 litre | 12408" },
+    { "id": "EXP-041", "truck": "MH35AJ4471", "tripId": "TRP-4471-022", "date": "2026-08-28", "category": "RTO / Docs / Kata", "amount": 100.0, "paymentStatus": "Paid", "note": "loading parchi | 100" },
+    { "id": "EXP-042", "truck": "MH35AJ4471", "tripId": "TRP-4471-023", "date": "2026-08-29", "category": "Diesel", "pump": "Nayara Sihora (Shubham Bhaiya)", "litres": 125.0, "amount": 12426.0, "paymentStatus": "Paid", "note": "disel (sihora, nayara, shubham bhaiya) | 125 litre | 12426 | 29/8/26" },
+    { "id": "EXP-043", "truck": "MH35AJ4471", "tripId": "TRP-4471-024", "date": "2026-08-30", "category": "RTO / Docs / Kata", "amount": 100.0, "paymentStatus": "Paid", "note": "loading parchi | 100" },
+    { "id": "EXP-044", "truck": "MH35AJ4471", "tripId": "TRP-4471-025", "date": "2026-08-31", "category": "Urea / AdBlue", "amount": 1400.0, "paymentStatus": "Paid", "note": "urea bucket | 1400" },
+    { "id": "EXP-045", "truck": "MH35AJ4471", "tripId": "TRP-4471-025", "date": "2026-08-31", "category": "Diesel", "pump": "Cash / Highway", "litres": 50.0, "amount": 5057.0, "paymentStatus": "Paid", "note": "disel | 50 litre | 5057" },
+    { "id": "EXP-046", "truck": "MH35AJ4471", "tripId": "TRP-4471-025", "date": "2026-08-31", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 250.5, "amount": 24957.3, "paymentStatus": "Paid", "note": "disel deori pump | 250.5 litre | 24957.3" },
+    { "id": "EXP-047", "truck": "MH35AJ4471", "tripId": "TRP-4471-027", "date": "2026-09-03", "category": "Toll / FASTag", "amount": 1000.0, "paymentStatus": "Paid", "note": "fasttag | 2026-09-03 00:00:00 | 1000" },
+    { "id": "EXP-048", "truck": "MH35AJ4471", "tripId": "TRP-4471-028", "date": "2026-09-04", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 165.0, "amount": 16441.9, "paymentStatus": "Paid", "note": "disel deori anil fuels | 2026-09-04 00:00:00 | 165 litre | 16441.9" },
+    { "id": "EXP-049", "truck": "MH35AJ4471", "tripId": "TRP-4471-030", "date": "2026-09-07", "category": "RTO / Docs / Kata", "amount": 200.0, "paymentStatus": "Paid", "note": "builty | 200" },
+    { "id": "EXP-050", "truck": "MH35AJ4471", "tripId": "TRP-4471-030", "date": "2026-09-08", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 220.02, "amount": 21920.59, "paymentStatus": "Paid", "note": "disel deori anil fuels | 2026-08-09 00:00:00 | 220.02litre | 21920.59" },
+    { "id": "EXP-051", "truck": "MH35AJ4471", "tripId": "TRP-4471-030", "date": "2026-09-08", "category": "Tyre & Puncture", "amount": 300.0, "paymentStatus": "Paid", "note": "tyre phata | 300" },
+    { "id": "EXP-052", "truck": "MH35AJ4471", "tripId": "TRP-4471-030", "date": "2026-09-08", "category": "Maintenance & Repair", "amount": 500.0, "paymentStatus": "Paid", "note": "hub bolt charge mistri | 500" },
+    { "id": "EXP-053", "truck": "MH35AJ4471", "tripId": "TRP-4471-030", "date": "2026-09-08", "category": "Driver Bhatta", "amount": 300.0, "paymentStatus": "Paid", "note": "bhatta kurmuda | 2026-08-09 00:00:00 | 300" },
+    { "id": "EXP-054", "truck": "MH35AJ4471", "tripId": "TRP-4471-030", "date": "2026-09-03", "category": "Misc / Operations", "amount": 2000.0, "paymentStatus": "Paid", "note": "maal setting (2 bucket) | 2026-03-09 00:00:00 | 2000" },
+    { "id": "EXP-055", "truck": "MH35AJ4471", "tripId": "TRP-4471-030", "date": "2026-09-07", "category": "Misc / Operations", "amount": 1000.0, "paymentStatus": "Paid", "note": "maal setting | 2026-07-09 00:00:00 | 1000" },
+    { "id": "EXP-056", "truck": "MH35AJ4471", "tripId": "TRP-4471-030", "date": "2026-09-07", "category": "Misc / Operations", "amount": 3000.0, "paymentStatus": "Paid", "note": "nirdosh gadi setting 3 days 6 trip | 3000" },
+    { "id": "EXP-057", "truck": "MH35AJ4471", "tripId": "TRP-4471-032", "date": "2026-09-12", "category": "Maintenance & Repair", "amount": 800.0, "paymentStatus": "Paid", "note": "gate welding | 800" },
+    { "id": "EXP-058", "truck": "MH35AJ4471", "tripId": "TRP-4471-032", "date": "2026-09-13", "category": "Driver Bhatta", "amount": 300.0, "paymentStatus": "Paid", "note": "bhatta deori | 13/9/26 | 300" },
+    { "id": "EXP-059", "truck": "MH35AJ4471", "tripId": "TRP-4471-032", "date": "2026-09-13", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 252.0, "amount": 25111.74, "paymentStatus": "Paid", "note": "disel deori anil fuels | 13/9/26 | 252 litre | 25111.74" },
+    { "id": "EXP-060", "truck": "MH35AJ4471", "tripId": "TRP-4471-033", "date": "2026-09-14", "category": "Tyre & Puncture", "amount": 300.0, "paymentStatus": "Paid", "note": "tyre puncture | 300" },
+    { "id": "EXP-061", "truck": "MH35AJ4471", "tripId": "TRP-4471-034", "date": "2026-09-16", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 176.42, "amount": 17576.72, "paymentStatus": "Paid", "note": "disel deori anil fuels | 16/9/26 | 176.42 litre | 17576.72" },
+    { "id": "EXP-062", "truck": "MH35AJ4471", "tripId": "TRP-4471-034", "date": "2026-09-16", "category": "Tyre & Puncture", "amount": 300.0, "paymentStatus": "Paid", "note": "tyre puncher | 300" },
+    { "id": "EXP-063", "truck": "MH35AJ4471", "tripId": "TRP-4471-035", "date": "2026-09-16", "category": "Misc / Operations", "amount": 800.0, "paymentStatus": "Paid", "note": "side palti | 800" },
+    { "id": "EXP-064", "truck": "MH35AJ4471", "tripId": "TRP-4471-037", "date": "2026-09-19", "category": "RTO / Docs / Kata", "amount": 200.0, "paymentStatus": "Paid", "note": "builty | 200" },
+    { "id": "EXP-065", "truck": "MH35AJ4471", "tripId": "TRP-4471-038", "date": "2026-09-20", "category": "Urea / AdBlue", "amount": 1500.0, "paymentStatus": "Paid", "note": "urea | 1500" },
+    { "id": "EXP-066", "truck": "MH35AJ4471", "tripId": "TRP-4471-039", "date": "2026-09-20", "category": "Diesel", "pump": "Cash / Highway", "litres": 50.0, "amount": 4963.0, "paymentStatus": "Paid", "note": "disel | 50 litre | 4963" },
+    { "id": "EXP-067", "truck": "MH35AJ4471", "tripId": "TRP-4471-039", "date": "2026-09-20", "category": "Tyre & Puncture", "amount": 650.0, "paymentStatus": "Paid", "note": "tyre puncture | 650" },
+    { "id": "EXP-068", "truck": "MH35AJ4471", "tripId": "TRP-4471-040", "date": "2026-09-21", "category": "Diesel", "pump": "Cash / Highway", "litres": null, "amount": 5000.0, "paymentStatus": "Paid", "note": "disel | 5000" },
+    { "id": "EXP-069", "truck": "MH35AJ4471", "tripId": "TRP-4471-040", "date": "2026-09-22", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 247.64, "amount": 24672.0, "paymentStatus": "Paid", "note": "disel anil fuels | 22/9/26 | 247.64 litre | 24672" },
+    { "id": "EXP-070", "truck": "MH35AJ4471", "tripId": "TRP-4471-040", "date": "2026-09-22", "category": "Toll / FASTag", "amount": 1000.0, "paymentStatus": "Paid", "note": "fasttag | 1000" },
+    { "id": "EXP-071", "truck": "MH35AJ4471", "tripId": "TRP-4471-043", "date": "2026-09-24", "category": "Diesel", "pump": "Cash / Highway", "litres": 55.0, "amount": 5562.7, "paymentStatus": "Paid", "note": "disel | 55 litre | 5562.7" },
+    { "id": "EXP-072", "truck": "MH35AJ4471", "tripId": "TRP-4471-044", "date": "2026-09-25", "category": "Diesel", "pump": "Cash / Highway", "litres": 50.0, "amount": 4963.0, "paymentStatus": "Paid", "note": "disel | 50 litre | 4963" },
+    { "id": "EXP-073", "truck": "MH35AJ4471", "tripId": "TRP-4471-044", "date": "2026-09-25", "category": "Diesel", "pump": "Cash / Highway", "litres": 45.0, "amount": 4467.0, "paymentStatus": "Paid", "note": "disel | 45 litre | 4467" },
+    { "id": "EXP-074", "truck": "MH35AJ4471", "tripId": "TRP-4471-045", "date": "2026-09-26", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 253.9, "amount": 25300.0, "paymentStatus": "Paid", "note": "disel deori anil fuels | 26/9/26 | 253.9 litre | 25300" },
+    { "id": "EXP-075", "truck": "MH35AJ4471", "tripId": "TRP-4471-045", "date": "2026-09-26", "category": "Urea / AdBlue", "amount": 1.0, "paymentStatus": "Paid", "note": "urea deori anil fuels | 26/9/26 | 1 bucket" },
+    { "id": "EXP-076", "truck": "MH35AJ4471", "tripId": "TRP-4471-045", "date": "2026-09-26", "category": "Maintenance & Repair", "amount": 12662.0, "paymentStatus": "Paid", "note": "filter clean | 12662" },
+    { "id": "EXP-077", "truck": "MH35AJ4471", "tripId": "TRP-4471-046", "date": "2026-09-27", "category": "Tyre & Puncture", "amount": 570.0, "paymentStatus": "Paid", "note": "tyre puncture | 570" },
+    { "id": "EXP-078", "truck": "MH35AJ4471", "tripId": "TRP-4471-048", "date": "2026-09-29", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 264.68, "amount": 26370.0, "paymentStatus": "Paid", "note": "disel deori anil fuels | 29/9/26 | 264.68 litre | 26370" },
+    { "id": "EXP-079", "truck": "MH35AJ4471", "tripId": "TRP-4471-048", "date": "2026-09-29", "category": "Urea / AdBlue", "amount": 1.0, "paymentStatus": "Paid", "note": "urea deori anil fuels | 29/9/26 | 1 bucket" },
+    { "id": "EXP-080", "truck": "MH35AJ4471", "tripId": "TRP-4471-054", "date": "2026-10-04", "category": "Maintenance & Repair", "amount": 1800.0, "paymentStatus": "Paid", "note": "hubbolt | 1800" },
+    { "id": "EXP-081", "truck": "MH35AJ4471", "tripId": "TRP-4471-055", "date": "2026-10-07", "category": "Tyre & Puncture", "amount": 500.0, "paymentStatus": "Paid", "note": "tyre puncture | 500" },
+    { "id": "EXP-082", "truck": "MH35AJ4471", "tripId": "TRP-4471-055", "date": "2026-10-07", "category": "Toll / FASTag", "amount": 2000.0, "paymentStatus": "Paid", "note": "fasttag | 2000" },
+    { "id": "EXP-083", "truck": "CG08BD9164", "tripId": null, "date": "2026-08-18", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 370.26, "amount": 36889.0, "paymentStatus": "Paid", "note": "disel deori anil fuels | 370.26 litre | Deori Anil Fuels" },
+    { "id": "EXP-084", "truck": "CG08BD9164", "tripId": null, "date": "2026-08-29", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 336.4, "amount": 33515.0, "paymentStatus": "Paid", "note": "disel deori anil fuels | 336.4 litre | Deori Anil Fuels" },
+    { "id": "EXP-085", "truck": "CG08BD9164", "tripId": null, "date": "2026-09-04", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 245.6, "amount": 24470.0, "paymentStatus": "Paid", "note": "disel deori anil fuels | 245.6 litre | Deori Anil Fuels" },
+    { "id": "EXP-086", "truck": "CG08BD9164", "tripId": null, "date": "2026-09-15", "category": "Diesel", "pump": "Deori Anil Fuels", "litres": 295.98, "amount": 29488.49, "paymentStatus": "Paid", "note": "disel deori anil fuels | 295.98 litre | Deori Anil Fuels" }
+  ],
+  "advances": [
+    { "id": "ADV-001", "truck": "MH35AJ4471", "tripId": "TRP-4471-002", "date": "2026-07-21", "driver": "Sachin", "amount": 5000.0, "note": "driver advance | 5000 | 21/07/26" },
+    { "id": "ADV-002", "truck": "MH35AJ4471", "tripId": "TRP-4471-005", "date": "2026-07-25", "driver": "Sachin", "amount": 5000.0, "note": "driver advance | 5000 | 25/07/26 | 04:30:00" },
+    { "id": "ADV-003", "truck": "MH35AJ4471", "tripId": "TRP-4471-005", "date": "2026-07-30", "driver": "Sachin", "amount": 500.0, "note": "raipur | 30/07/26 | Sachin advance | 500" },
+    { "id": "ADV-004", "truck": "MH35AJ4471", "tripId": "TRP-4471-006", "date": "2026-08-07", "driver": "Sachin", "amount": 2000.0, "note": "Sachin advance | 2026-08-07 00:00:00 | 2000" },
+    { "id": "ADV-005", "truck": "MH35AJ4471", "tripId": "TRP-4471-007", "date": "2026-08-12", "driver": "Sachin", "amount": 1500.0, "note": "Sachin advance | 1500" },
+    { "id": "ADV-006", "truck": "MH35AJ4471", "tripId": "TRP-4471-009", "date": "2026-08-15", "driver": "Sachin", "amount": 5000.0, "note": "Sachin advance | 5000 | 15/8/26" },
+    { "id": "ADV-007", "truck": "MH35AJ4471", "tripId": "TRP-4471-010", "date": "2026-08-16", "driver": "Sachin", "amount": 2000.0, "note": "Sachin advance | 2000 | 16/8/26" },
+    { "id": "ADV-008", "truck": "MH35AJ4471", "tripId": "TRP-4471-011", "date": "2026-08-18", "driver": "Sachin", "amount": 1500.0, "note": "Sachin advance | 1500" },
+    { "id": "ADV-009", "truck": "MH35AJ4471", "tripId": "TRP-4471-012", "date": "2016-08-19", "driver": "Sachin", "amount": 2500.0, "note": "Sachin advance | 2500" },
+    { "id": "ADV-010", "truck": "MH35AJ4471", "tripId": "TRP-4471-015", "date": "2026-08-21", "driver": "Sachin", "amount": 3000.0, "note": "sachin advance | 2026-08-21 00:00:00 | 3000" },
+    { "id": "ADV-011", "truck": "MH35AJ4471", "tripId": "TRP-4471-021", "date": "2026-08-27", "driver": "Sachin", "amount": 2000.0, "note": "Sachin advance | 2000" },
+    { "id": "ADV-012", "truck": "MH35AJ4471", "tripId": "TRP-4471-022", "date": "2026-08-28", "driver": "Sachin", "amount": 2000.0, "note": "Sachin advance | 2000" },
+    { "id": "ADV-013", "truck": "MH35AJ4471", "tripId": "TRP-4471-023", "date": "2026-08-29", "driver": "Sachin", "amount": 2000.0, "note": "Sachin advance | 2000" },
+    { "id": "ADV-014", "truck": "MH35AJ4471", "tripId": "TRP-4471-024", "date": "2026-08-30", "driver": "Sachin", "amount": 2000.0, "note": "Sachin advance | 2000" },
+    { "id": "ADV-015", "truck": "MH35AJ4471", "tripId": "TRP-4471-031", "date": "2026-09-09", "driver": "Sachin", "amount": 2000.0, "note": "Sachin advance | 2026-09-09 00:00:00 | 2000" },
+    { "id": "ADV-016", "truck": "MH35AJ4471", "tripId": "TRP-4471-031", "date": "2026-09-10", "driver": "Sachin", "amount": 4000.0, "note": "Sachin advance | 2026-10-09 00:00:00 | 4000" },
+    { "id": "ADV-017", "truck": "MH35AJ4471", "tripId": "TRP-4471-032", "date": "2026-09-12", "driver": "Sachin", "amount": 2000.0, "note": "Sachin advance | 2000" },
+    { "id": "ADV-018", "truck": "MH35AJ4471", "tripId": "TRP-4471-038", "date": "2026-09-20", "driver": "Sachin", "amount": 2000.0, "note": "sachin advance | 2000" },
+    { "id": "ADV-019", "truck": "MH35AJ4471", "tripId": "TRP-4471-038", "date": "2026-09-20", "driver": "Sachin", "amount": 5000.0, "note": "sachin advance | 5000" },
+    { "id": "ADV-020", "truck": "MH35AJ4471", "tripId": "TRP-4471-040", "date": "2026-09-21", "driver": "Sachin", "amount": 10000.0, "note": "sachin advance | 10000" },
+    { "id": "ADV-021", "truck": "MH35AJ4471", "tripId": "TRP-4471-040", "date": "2026-09-22", "driver": "Sachin", "amount": 2000.0, "note": "sachin advance | 2000" },
+    { "id": "ADV-022", "truck": "MH35AJ4471", "tripId": "TRP-4471-041", "date": "2026-09-22", "driver": "Sachin", "amount": 10000.0, "note": "sachin advance | 10000" },
+    { "id": "ADV-023", "truck": "MH35AJ4471", "tripId": "TRP-4471-043", "date": "2026-09-24", "driver": "Sachin", "amount": 2000.0, "note": "sachin advance | 2000" }
+  ],
+  "pumpLedgers": {
+    "deoriAnilFuels": [
+      { "id": "ANIL-01", "truck": "CG08BD9164", "date": "2026-08-18", "item": "disel deori anil fuels", "qty": "370.26 litre", "litres": 370.26, "amount": 36889.0 },
+      { "id": "ANIL-02", "truck": "MH35AJ4471", "date": "2026-08-24", "item": "disel deori anil fuels", "qty": "220 litre", "litres": 220.0, "amount": 21918.0 },
+      { "id": "ANIL-03", "truck": "MH35AJ4471", "date": "2026-08-24", "item": "urea bucket deori anil fuels", "qty": "", "litres": null, "amount": 1200.0 },
+      { "id": "ANIL-04", "truck": "CG08BD9164", "date": "2026-08-29", "item": "disel deori anil fuels", "qty": "336.4 litre", "litres": 336.4, "amount": 33515.0 },
+      { "id": "ANIL-05", "truck": "MH35AJ4471", "date": "2026-09-01", "item": "disel deori anil fuels", "qty": "250.5 litre", "litres": 250.5, "amount": 24957.3 },
+      { "id": "ANIL-06", "truck": "MH35AJ4471", "date": "2026-09-01", "item": "urea bucket deori anil fuels", "qty": "", "litres": null, "amount": 1200.0 },
+      { "id": "ANIL-07", "truck": "MH35AJ4471", "date": "2026-09-04", "item": "disel deori anil fuels", "qty": "165 litre", "litres": 165.0, "amount": 16441.9 },
+      { "id": "ANIL-08", "truck": "CG08BD9164", "date": "2026-09-04", "item": "disel deori anil fuels", "qty": "245.6 litre", "litres": 245.6, "amount": 24470.0 },
+      { "id": "ANIL-09", "truck": "MH35AJ4471", "date": "2026-09-08", "item": "disel deori anil fuels", "qty": "220.02litre", "litres": 220.02, "amount": 21920.0 },
+      { "id": "ANIL-10", "truck": "MH35AJ4471", "date": "2026-09-13", "item": "disel deori anil fuels", "qty": "252 litre", "litres": 252.0, "amount": 25111.74 },
+      { "id": "ANIL-11", "truck": "CG08BD9164", "date": "2026-09-15", "item": "disel deori anil fuels", "qty": "295.98 litre", "litres": 295.98, "amount": 29488.49 },
+      { "id": "ANIL-13", "truck": "MH35AJ4471", "date": "2026-09-16", "item": "disel deori anil fuels", "qty": "176.42 litre", "litres": 176.42, "amount": 17576.72 },
+      { "id": "ANIL-14", "truck": "MH35AJ4471", "date": "2026-09-22", "item": "disel anil fuels", "qty": "247.64 litre", "litres": 247.64, "amount": 24672.0 },
+      { "id": "ANIL-15", "truck": "MH35AJ4471", "date": "2026-09-22", "item": "urea bucket deori anil fuels", "qty": "", "litres": null, "amount": 0 },
+      { "id": "ANIL-16", "truck": "MH35AJ4471", "date": "2026-09-26", "item": "disel deori anil fuels", "qty": "253.9 litre", "litres": 253.9, "amount": 25300.0 },
+      { "id": "ANIL-17", "truck": "MH35AJ4471", "date": "2026-09-26", "item": "urea deori anil fuels", "qty": "1 bucket", "litres": null, "amount": 0 },
+      { "id": "ANIL-18", "truck": "MH35AJ4471", "date": "2026-09-29", "item": "disel deori anil fuels", "qty": "264.68 litre", "litres": 264.68, "amount": 26370.0 },
+      { "id": "ANIL-19", "truck": "MH35AJ4471", "date": "2026-09-29", "item": "urea deori anil fuels", "qty": "1 bucket", "litres": null, "amount": 0 }
+    ],
+    "nayaraSihora": [
+      { "id": "NAY-01", "truck": "MH35AJ4471", "date": "2026-08-19", "litres": 75.0, "amount": 7455.0, "paymentStatus": "Unpaid", "note": "payment not made" },
+      { "id": "NAY-02", "truck": "MH35AJ4471", "date": "2026-08-19", "litres": 50.0, "amount": 4970.0, "paymentStatus": "Unpaid", "note": "payment not made" },
+      { "id": "NAY-03", "truck": "MH35AJ4471", "date": "2026-08-19", "litres": 75.0, "amount": 7455.0, "paymentStatus": "Paid", "note": "" },
+      { "id": "NAY-04", "truck": "MH35AJ4471", "date": "2026-08-22", "litres": 125.0, "amount": 12426.0, "paymentStatus": "Paid", "note": "" },
+      { "id": "NAY-05", "truck": "MH35AJ4471", "date": "2026-08-29", "litres": 125.0, "amount": 12426.0, "paymentStatus": "Paid", "note": "" }
+    ]
+  },
+  "attendance": [
+    { "date": "2026-07-30", "driver": "Sachin", "truck": "MH35AJ4471", "status": "P" },
+    { "date": "2026-07-30", "driver": "Raja", "truck": "CG08BD9164", "status": "P" },
+    { "date": "2026-07-31", "driver": "Sachin", "truck": "MH35AJ4471", "status": "A" },
+    { "date": "2026-07-31", "driver": "Raja", "truck": "CG08BD9164", "status": "P" },
+    { "date": "2026-08-01", "driver": "Sachin", "truck": "MH35AJ4471", "status": "A" },
+    { "date": "2026-08-01", "driver": "Raja", "truck": "CG08BD9164", "status": "P" },
+    { "date": "2026-08-02", "driver": "Sachin", "truck": "MH35AJ4471", "status": "A" },
+    { "date": "2026-08-02", "driver": "Raja", "truck": "CG08BD9164", "status": "P" },
+    { "date": "2026-08-03", "driver": "Sachin", "truck": "MH35AJ4471", "status": "A" },
+    { "date": "2026-08-03", "driver": "Raja", "truck": "CG08BD9164", "status": "P" },
+    { "date": "2026-08-04", "driver": "Sachin", "truck": "MH35AJ4471", "status": "P" },
+    { "date": "2026-08-04", "driver": "Raja", "truck": "CG08BD9164", "status": "P" },
+    { "date": "2026-08-05", "driver": "Sachin", "truck": "MH35AJ4471", "status": "A" },
+    { "date": "2026-08-05", "driver": "Raja", "truck": "CG08BD9164", "status": "P" },
+    { "date": "2026-08-06", "driver": "Sachin", "truck": "MH35AJ4471", "status": "P" },
+    { "date": "2026-08-06", "driver": "Raja", "truck": "CG08BD9164", "status": "A" },
+    { "date": "2026-08-07", "driver": "Sachin", "truck": "MH35AJ4471", "status": "A" },
+    { "date": "2026-08-07", "driver": "Raja", "truck": "CG08BD9164", "status": "A" }
+  ]
+};
+
+let APP_DATA = null;
+let SESSION_MASTER_PWD = null;
+let SYNC_TIMER = null;
+let LAST_REMOTE_SHA = null;
+
+// ==========================================
+// 1. MILITARY-GRADE AES-256-GCM CRYPTO MODULE
+// ==========================================
+const CryptoVault = {
+  bufToB64: (buf) => {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  },
+  b64ToBuf: (b64) => {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  },
+  deriveKey: async (password, saltBuf, iterations = 600000) => {
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: saltBuf, iterations, hash: 'SHA-256' },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  },
+  encryptObject: async (obj, password) => {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const iterations = 600000;
+    const key = await CryptoVault.deriveKey(password, salt, iterations);
+    const plaintext = new TextEncoder().encode(JSON.stringify(obj));
+    const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
+    return {
+      schema: 'FleetVault-AES256GCM-v1',
+      kdf: 'PBKDF2-SHA256',
+      iterations,
+      salt: CryptoVault.bufToB64(salt),
+      iv: CryptoVault.bufToB64(iv),
+      updatedAt: new Date().toISOString(),
+      ciphertext: CryptoVault.bufToB64(ciphertext)
+    };
+  },
+  decryptObject: async (envelope, password) => {
+    if (!envelope || envelope.schema !== 'FleetVault-AES256GCM-v1') {
+      throw new Error('Invalid encrypted vault format.');
+    }
+    const salt = new Uint8Array(CryptoVault.b64ToBuf(envelope.salt));
+    const iv = new Uint8Array(CryptoVault.b64ToBuf(envelope.iv));
+    const ciphertext = CryptoVault.b64ToBuf(envelope.ciphertext);
+    const key = await CryptoVault.deriveKey(password, salt, envelope.iterations || 600000);
+    const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+    return JSON.parse(new TextDecoder().decode(decrypted));
+  }
+};
+
+// ==========================================
+// 2. GITHUB CONTENTS API (BRANCH-ISOLATED)
+// ==========================================
+function getGhConfig() {
+  return {
+    token: localStorage.getItem('fv_gh_token') || '',
+    owner: localStorage.getItem('fv_gh_owner') || '',
+    repo: localStorage.getItem('fv_gh_repo') || '',
+    branch: localStorage.getItem('fv_gh_branch') || 'data'
+  };
+}
+
+async function ensureDataBranchExists(cfg) {
+  const headers = { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' };
+  const branchRes = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/git/ref/heads/${cfg.branch}`, { headers });
+  if (branchRes.ok) return true;
+
+  const repoRes = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}`, { headers });
+  if (!repoRes.ok) throw new Error('Cannot access GitHub repository. Check Owner, Repo & Token.');
+  const repoJson = await repoRes.json();
+  const defBranch = repoJson.default_branch || 'main';
+  const defRefRes = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/git/ref/heads/${defBranch}`, { headers });
+  if (!defRefRes.ok) throw new Error('Default branch has no commits yet. Initialize repo with a README first.');
+  const defRef = await defRefRes.json();
+
+  const createRes = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/git/refs`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: `refs/heads/${cfg.branch}`, sha: defRef.object.sha })
+  });
+  if (!createRes.ok) throw new Error(`Failed to create '${cfg.branch}' branch.`);
+  return true;
+}
+
+async function fetchRemoteEncryptedVault(cfg) {
+  const headers = { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' };
+  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/data.json?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`;
+  const res = await fetch(url, { headers });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitHub Read Error (${res.status})`);
+  const json = await res.json();
+  LAST_REMOTE_SHA = json.sha;
+  const decodedStr = decodeURIComponent(escape(atob(json.content.replace(/\n/g, ''))));
+  return JSON.parse(decodedStr);
+}
+
+async function pushEncryptedVaultToGitHub(envelope, cfg) {
+  await ensureDataBranchExists(cfg);
+  const headers = {
+    'Authorization': `Bearer ${cfg.token}`,
+    'Accept': 'application/vnd.github+json',
+    'Content-Type': 'application/json'
+  };
+  const checkUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/data.json?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`;
+  const checkRes = await fetch(checkUrl, { headers });
+  let sha = LAST_REMOTE_SHA;
+  if (checkRes.ok) {
+    const existing = await checkRes.json();
+    sha = existing.sha;
+  }
+
+  const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(envelope, null, 2))));
+  const body = {
+    message: `chore(vault): encrypted sync ${new Date().toISOString()}`,
+    content: contentB64,
+    branch: cfg.branch
+  };
+  if (sha) body.sha = sha;
+
+  const putRes = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/data.json`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(body)
+  });
+  if (!putRes.ok) {
+    const errText = await putRes.text();
+    throw new Error(`GitHub Sync Failed: ${putRes.status} ${errText}`);
+  }
+  const putJson = await putRes.json();
+  LAST_REMOTE_SHA = putJson.content.sha;
+}
+
+// ==========================================
+// 3. AUTHENTICATION, UNLOCK & AUTO-SYNC
+// ==========================================
+window.addEventListener('DOMContentLoaded', () => {
+  const cfg = getGhConfig();
+  if (cfg.owner || cfg.token) {
+    document.getElementById('authGhOwner').value = cfg.owner;
+    document.getElementById('authGhRepo').value = cfg.repo;
+    document.getElementById('authGhBranch').value = cfg.branch;
+    document.getElementById('authGhToken').value = cfg.token;
+    document.getElementById('githubSetupBox').style.display = 'none';
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  ['tDate', 'tUnloadDate', 'eDate', 'aDate', 'attDateInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = today;
+  });
+});
+
+function toggleConfigEdit() {
+  const box = document.getElementById('githubSetupBox');
+  box.style.display = box.style.display === 'none' ? 'block' : 'none';
+}
+
+function resetLocalVault() {
+  if (!confirm('Clear stored GitHub token and local encrypted cache from this browser?')) return;
+  localStorage.removeItem('fv_gh_token');
+  localStorage.removeItem('fv_gh_owner');
+  localStorage.removeItem('fv_gh_repo');
+  localStorage.removeItem('fv_gh_branch');
+  localStorage.removeItem('fv_encrypted_cache');
+  location.reload();
+}
+
+async function unlockVault() {
+  const errEl = document.getElementById('authError');
+  errEl.textContent = '';
+  const pwd = document.getElementById('authMasterPwd').value.trim();
+  if (pwd.length < 4) {
+    errEl.textContent = 'Please enter a Master Password (at least 4 characters).';
+    return;
+  }
+
+  const token = document.getElementById('authGhToken').value.trim();
+  const owner = document.getElementById('authGhOwner').value.trim();
+  const repo = document.getElementById('authGhRepo').value.trim();
+  const branch = document.getElementById('authGhBranch').value.trim() || 'data';
+
+  if (token) {
+    localStorage.setItem('fv_gh_token', token);
+    localStorage.setItem('fv_gh_owner', owner);
+    localStorage.setItem('fv_gh_repo', repo);
+    localStorage.setItem('fv_gh_branch', branch);
+  }
+
+  const cfg = getGhConfig();
+  setSyncStatus('warn', '⏳ Decrypting & Syncing...');
+
+  try {
+    let loadedData = null;
+
+    if (cfg.token && cfg.owner && cfg.repo) {
+      const remoteEnv = await fetchRemoteEncryptedVault(cfg);
+      if (remoteEnv) {
+        loadedData = await CryptoVault.decryptObject(remoteEnv, pwd);
+        localStorage.setItem('fv_encrypted_cache', JSON.stringify(remoteEnv));
+      }
+    }
+
+    if (!loadedData) {
+      const cachedStr = localStorage.getItem('fv_encrypted_cache');
+      if (cachedStr) {
+        loadedData = await CryptoVault.decryptObject(JSON.parse(cachedStr), pwd);
+      } else {
+        loadedData = JSON.parse(JSON.stringify(SEED_DATA));
+      }
+    }
+
+    APP_DATA = loadedData;
+    SESSION_MASTER_PWD = pwd;
+
+    document.getElementById('cfgOwner').value = cfg.owner;
+    document.getElementById('cfgRepo').value = cfg.repo;
+    document.getElementById('cfgBranch').value = cfg.branch;
+    document.getElementById('dispBranch').textContent = cfg.branch;
+
+    document.getElementById('lockScreen').style.display = 'none';
+    renderAll();
+    await persistAndSync(false);
+    showToast('Vault Unlocked & Encrypted (AES-256-GCM)');
+  } catch (e) {
+    console.error(e);
+    errEl.textContent = 'Decryption or Sync Failed: Wrong Master Password or invalid GitHub config.';
+    setSyncStatus('err', '● Auth Error');
+  }
+}
+
+function lockApp() {
+  SESSION_MASTER_PWD = null;
+  APP_DATA = null;
+  document.getElementById('authMasterPwd').value = '';
+  document.getElementById('lockScreen').style.display = 'flex';
+}
+
+function setSyncStatus(type, text) {
+  const el = document.getElementById('syncStatusBadge');
+  el.className = `badge badge-${type}`;
+  el.textContent = text;
+}
+
+async function persistAndSync(immediate = false) {
+  if (!APP_DATA || !SESSION_MASTER_PWD) return;
+  APP_DATA.meta.lastUpdated = new Date().toISOString();
+  setSyncStatus('warn', '⏳ Encrypting...');
+
+  const envelope = await CryptoVault.encryptObject(APP_DATA, SESSION_MASTER_PWD);
+  localStorage.setItem('fv_encrypted_cache', JSON.stringify(envelope));
+
+  const cfg = getGhConfig();
+  if (!cfg.token || !cfg.owner || !cfg.repo) {
+    setSyncStatus('ok', '● Local Encrypted Vault');
+    return;
+  }
+
+  clearTimeout(SYNC_TIMER);
+  const doPush = async () => {
+    try {
+      setSyncStatus('warn', '☁️ Syncing to GitHub...');
+      await pushEncryptedVaultToGitHub(envelope, cfg);
+      const timeStr = new Date().toLocaleTimeString();
+      setSyncStatus('ok', `● Synced (${cfg.branch}) ${timeStr}`);
+      const logEl = document.getElementById('syncLog');
+      if (logEl) logEl.textContent = `Last encrypted push to ${cfg.owner}/${cfg.repo}@${cfg.branch}/data.json at ${timeStr}`;
+    } catch (err) {
+      console.error(err);
+      setSyncStatus('err', '● Sync Failed (Saved Locally)');
+      showToast(err.message);
+    }
+  };
+
+  if (immediate) await doPush();
+  else SYNC_TIMER = setTimeout(doPush, 800);
+}
+
+async function syncNow(manual = false) {
+  await persistAndSync(true);
+  if (manual) showToast('Encrypted data.json pushed to GitHub!');
+}
+
+async function pullFromGitHub() {
+  const cfg = getGhConfig();
+  if (!cfg.token || !cfg.owner || !cfg.repo) {
+    showToast('Configure GitHub Owner, Repo & Token first.');
+    return;
+  }
+  try {
+    setSyncStatus('warn', '☁️ Pulling from GitHub...');
+    const remoteEnv = await fetchRemoteEncryptedVault(cfg);
+    if (!remoteEnv) {
+      showToast('No data.json found on branch yet.');
+      return;
+    }
+    APP_DATA = await CryptoVault.decryptObject(remoteEnv, SESSION_MASTER_PWD);
+    localStorage.setItem('fv_encrypted_cache', JSON.stringify(remoteEnv));
+    renderAll();
+    setSyncStatus('ok', `● Pulled & Decrypted`);
+    showToast('Latest encrypted data synced from GitHub!');
+  } catch (e) {
+    setSyncStatus('err', '● Pull Error');
+    showToast('Pull failed: ' + e.message);
+  }
+}
+
+async function saveGitHubSettings() {
+  localStorage.setItem('fv_gh_owner', document.getElementById('cfgOwner').value.trim());
+  localStorage.setItem('fv_gh_repo', document.getElementById('cfgRepo').value.trim());
+  const br = document.getElementById('cfgBranch').value.trim() || 'data';
+  localStorage.setItem('fv_gh_branch', br);
+  const newTok = document.getElementById('cfgToken').value.trim();
+  if (newTok) localStorage.setItem('fv_gh_token', newTok);
+  document.getElementById('dispBranch').textContent = br;
+  await persistAndSync(true);
+}
+
+// ==========================================
+// 4. ANALYTICS & UI RENDERING
+// ==========================================
+function switchTab(tabName, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#mainNav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${tabName}`).classList.add('active');
+  btn.classList.add('active');
+}
+
+function fmtINR(n) {
+  return '₹' + (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+}
+
+function calcTripRevenue(t) {
+  const mt = ((t.unloadNet || t.loadNet || 0) / 1000);
+  const rate = (t.unloadRate && t.unloadRate > 0) ? t.unloadRate : (t.loadRate || 0);
+  return mt * rate;
+}
+
+function getFilteredData() {
+  const trk = document.getElementById('globalTruckFilter').value;
+  const trips = APP_DATA.trips.filter(t => trk === 'ALL' || t.truck === trk);
+  const expenses = APP_DATA.expenses.filter(e => trk === 'ALL' || e.truck === trk);
+  const advances = APP_DATA.advances.filter(a => trk === 'ALL' || a.truck === trk);
+  const attendance = APP_DATA.attendance.filter(a => trk === 'ALL' || a.truck === trk);
+  return { trips, expenses, advances, attendance };
+}
+
+function renderAll() {
+  renderDashboard();
+  renderTrips();
+  renderDiesel();
+  renderExpenses();
+  renderDrivers();
+}
+
+function renderDashboard() {
+  const { trips, expenses, advances } = getFilteredData();
+  const totalTrips = trips.length;
+  const totalUnloadKg = trips.reduce((s, t) => s + (t.unloadNet || 0), 0);
+  const totalLoadKg = trips.reduce((s, t) => s + (t.loadNet || 0), 0);
+  const estRevenue = trips.reduce((s, t) => s + calcTripRevenue(t), 0);
+
+  const dieselExps = expenses.filter(e => e.category === 'Diesel');
+  const dieselCost = dieselExps.reduce((s, e) => s + (e.amount || 0), 0);
+  const dieselLitres = dieselExps.reduce((s, e) => s + (e.litres || 0), 0);
+  const otherCost = expenses.filter(e => e.category !== 'Diesel').reduce((s, e) => s + (e.amount || 0), 0);
+  const totalAdv = advances.reduce((s, a) => s + (a.amount || 0), 0);
+  const unpaidCredit = expenses.filter(e => e.paymentStatus === 'Unpaid').reduce((s, e) => s + (e.amount || 0), 0);
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="kpi-title">Total Trips</div><div class="kpi-val">${totalTrips}</div><div class="kpi-sub">Active Fleet Operations</div></div>
+    <div class="kpi-card"><div class="kpi-title">Unloaded Tonnage</div><div class="kpi-val">${(totalUnloadKg/1000).toFixed(2)} MT</div><div class="kpi-sub">Loaded: ${(totalLoadKg/1000).toFixed(2)} MT</div></div>
+    <div class="kpi-card"><div class="kpi-title">Recorded Freight (Rated Trips)</div><div class="kpi-val" style="color:var(--success)">${fmtINR(estRevenue)}</div><div class="kpi-sub">Add rates on unrated trips for full P&L</div></div>
+    <div class="kpi-card"><div class="kpi-title">Total Diesel Spend</div><div class="kpi-val" style="color:var(--warning)">${fmtINR(dieselCost)}</div><div class="kpi-sub">${dieselLitres.toFixed(1)} Litres logged</div></div>
+    <div class="kpi-card"><div class="kpi-title">Ops, Tyre, Toll & Repair</div><div class="kpi-val">${fmtINR(otherCost)}</div><div class="kpi-sub">Total Expenses: ${fmtINR(dieselCost + otherCost)}</div></div>
+    <div class="kpi-card"><div class="kpi-title">Driver Advances & Pump Dues</div><div class="kpi-val" style="color:var(--danger)">${fmtINR(totalAdv)}</div><div class="kpi-sub">Unpaid Pump Credit: ${fmtINR(unpaidCredit)}</div></div>
+  `;
+
+  const variances = trips
+    .filter(t => t.loadNet && t.unloadNet && Math.abs(t.unloadNet - t.loadNet) >= 250)
+    .sort((a, b) => Math.abs(b.unloadNet - b.loadNet) - Math.abs(a.unloadNet - a.loadNet));
+  document.getElementById('varianceTableBody').innerHTML = variances.slice(0, 20).map(t => {
+    const diff = t.unloadNet - t.loadNet;
+    const color = diff < 0 ? 'var(--danger)' : 'var(--warning)';
+    return `<tr>
+      <td><b>#${t.tripNo}</b></td><td>${t.date}</td><td>${t.from} → ${t.to}</td>
+      <td class="num">${t.loadNet.toLocaleString()}</td><td class="num">${t.unloadNet.toLocaleString()}</td>
+      <td class="num" style="color:${color}; font-weight:700;">${diff > 0 ? '+' : ''}${diff.toLocaleString()}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No major weight discrepancies.</td></tr>';
+
+  const pumpMap = {};
+  dieselExps.forEach(e => {
+    const p = e.pump || 'Cash / Highway';
+    if (!pumpMap[p]) pumpMap[p] = { count: 0, litres: 0, total: 0, unpaid: 0 };
+    pumpMap[p].count++;
+    pumpMap[p].litres += (e.litres || 0);
+    pumpMap[p].total += (e.amount || 0);
+    if (e.paymentStatus === 'Unpaid') pumpMap[p].unpaid += (e.amount || 0);
+  });
+  document.getElementById('pumpSummaryBody').innerHTML = Object.entries(pumpMap).map(([p, d]) => `
+    <tr>
+      <td><b>${p}</b></td><td class="num">${d.count}</td><td class="num">${d.litres.toFixed(1)} L</td>
+      <td class="num">${fmtINR(d.total)}</td><td class="num" style="color:${d.unpaid>0?'var(--danger)':'var(--success)'};">${fmtINR(d.unpaid)}</td>
+    </tr>
+  `).join('');
+
+  const routeMap = {};
+  trips.forEach(t => {
+    const key = `${(t.from||'Unknown').trim().toUpperCase()} → ${(t.to||'Unknown').trim().toUpperCase()}`;
+    if (!routeMap[key]) routeMap[key] = { count: 0, mt: 0, rev: 0 };
+    routeMap[key].count++;
+    routeMap[key].mt += ((t.unloadNet || t.loadNet || 0) / 1000);
+    routeMap[key].rev += calcTripRevenue(t);
+  });
+  document.getElementById('routeSummaryBody').innerHTML = Object.entries(routeMap)
+    .sort((a, b) => b[1].count - a[1].count)
+    .slice(0, 15)
+    .map(([r, d]) => `
+      <tr>
+        <td><b>${r}</b></td><td class="num">${d.count}</td><td class="num">${d.mt.toFixed(2)} MT</td>
+        <td class="num">${(d.mt / d.count).toFixed(2)} MT</td><td class="num">${fmtINR(d.rev)}</td>
+      </tr>
+    `).join('');
+}
+
+function renderTrips() {
+  const { trips } = getFilteredData();
+  const q = document.getElementById('tripSearch').value.toLowerCase();
+  const mo = document.getElementById('tripMonthFilter').value;
+
+  const filtered = trips.filter(t => {
+    if (mo && !(t.date || '').startsWith(mo)) return false;
+    if (q) {
+      const hay = `${t.tripNo} ${t.from} ${t.fromPlant} ${t.to} ${t.toPlant} ${t.driver} ${t.notes}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).slice().reverse();
+
+  document.getElementById('tripsTableBody').innerHTML = filtered.map(t => {
+    const diff = (t.loadNet && t.unloadNet) ? (t.unloadNet - t.loadNet) : null;
+    const rev = calcTripRevenue(t);
+    return `<tr>
+      <td><b>#${t.tripNo}</b></td>
+      <td>${t.date || '-'}</td>
+      <td>${t.truck}</td>
+      <td>${t.driver}</td>
+      <td>${t.from}${t.fromPlant ? ' ('+t.fromPlant+')' : ''} → <b>${t.to}</b>${t.toPlant ? ' ('+t.toPlant+')' : ''}</td>
+      <td class="num">${t.loadNet ? t.loadNet.toLocaleString()+' kg' : '-'}</td>
+      <td class="num">${t.unloadNet ? t.unloadNet.toLocaleString()+' kg' : '-'}</td>
+      <td class="num" style="color:${diff && diff < -200 ? 'var(--danger)' : 'var(--muted)'};">${diff !== null ? (diff>0?'+':'')+diff : '-'}</td>
+      <td class="num">${t.loadRate || 0} / ${t.unloadRate || 0}</td>
+      <td class="num" style="color:var(--success);">${rev > 0 ? fmtINR(rev) : '-'}</td>
+      <td>
+        <button class="btn-secondary" onclick="openTripModal('${t.id}')">Edit</button>
+        <button class="btn-danger" onclick="deleteTrip('${t.id}')">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderDiesel() {
+  const { expenses } = getFilteredData();
+  const pf = document.getElementById('pumpFilter').value;
+  const rows = expenses.filter(e => (e.category === 'Diesel' || e.category === 'Urea / AdBlue') && (pf === 'ALL' || e.pump === pf)).slice().reverse();
+
+  document.getElementById('dieselTableBody').innerHTML = rows.map(e => {
+    const rate = (e.litres && e.amount) ? (e.amount / e.litres).toFixed(2) : '-';
+    return `<tr>
+      <td>${e.date}</td><td>${e.truck}</td><td><b>${e.pump || e.category}</b></td>
+      <td class="num">${e.litres ? e.litres + ' L' : '-'}</td><td class="num">${rate !== '-' ? '₹'+rate : '-'}</td>
+      <td class="num"><b>${fmtINR(e.amount)}</b></td>
+      <td><span class="badge ${e.paymentStatus==='Unpaid'?'badge-err':'badge-ok'}" style="cursor:pointer;" onclick="toggleExpenseStatus('${e.id}')">${e.paymentStatus||'Paid'}</span></td>
+      <td style="color:var(--muted); font-size:11.5px;">${e.note || ''}</td>
+      <td><button class="btn-danger" onclick="deleteExpense('${e.id}')">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderExpenses() {
+  const { expenses } = getFilteredData();
+  const cf = document.getElementById('expCatFilter').value;
+  const rows = expenses.filter(e => e.category !== 'Diesel' && (cf === 'ALL' || e.category === cf)).slice().reverse();
+
+  document.getElementById('expensesTableBody').innerHTML = rows.map(e => `
+    <tr>
+      <td>${e.date}</td><td>${e.truck}</td><td><span class="badge badge-warn">${e.category}</span></td>
+      <td>${e.tripId || '-'}</td><td class="num"><b>${fmtINR(e.amount)}</b></td>
+      <td style="color:var(--muted);">${e.note || ''}</td>
+      <td><button class="btn-danger" onclick="deleteExpense('${e.id}')">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function renderDrivers() {
+  const { advances, attendance } = getFilteredData();
+  document.getElementById('advancesTableBody').innerHTML = advances.slice().reverse().map(a => `
+    <tr>
+      <td>${a.date}</td><td><b>${a.driver}</b></td><td>${a.truck}</td>
+      <td class="num" style="color:var(--warning); font-weight:700;">${fmtINR(a.amount)}</td>
+      <td style="color:var(--muted); font-size:11.5px;">${a.note || ''}</td>
+      <td><button class="btn-danger" onclick="deleteAdvance('${a.id}')">✕</button></td>
+    </tr>
+  `).join('');
+
+  document.getElementById('attendanceTableBody').innerHTML = attendance.slice().reverse().map(att => `
+    <tr>
+      <td>${att.date}</td><td><b>${att.driver}</b></td><td>${att.truck}</td>
+      <td><span class="att-badge att-${att.status}">${att.status === 'P' ? 'Present' : att.status === 'A' ? 'Absent' : 'Leave'}</span></td>
+    </tr>
+  `).join('');
+}
+
+// ==========================================
+// 5. CRUD OPERATIONS
+// ==========================================
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function calcWeights() {
+  const lg = parseFloat(document.getElementById('tLGross').value) || 0;
+  const lt = parseFloat(document.getElementById('tLTare').value) || 0;
+  if (lg && lt) document.getElementById('tLNet').value = lg - lt;
+  const ug = parseFloat(document.getElementById('tUGross').value) || 0;
+  const ut = parseFloat(document.getElementById('tUTare').value) || 0;
+  if (ug && ut) document.getElementById('tUNet').value = ug - ut;
+}
+
+function openTripModal(tripId = null) {
+  document.getElementById('editTripId').value = tripId || '';
+  if (tripId) {
+    const t = APP_DATA.trips.find(x => x.id === tripId);
+    document.getElementById('tripModalTitle').textContent = `Edit Trip #${t.tripNo} (${t.truck})`;
+    document.getElementById('tTruck').value = t.truck;
+    document.getElementById('tNo').value = t.tripNo;
+    document.getElementById('tDriver').value = t.driver;
+    document.getElementById('tDate').value = t.date;
+    document.getElementById('tUnloadDate').value = t.unloadDate || t.date;
+    document.getElementById('tDist').value = t.distance || '';
+    document.getElementById('tFrom').value = t.from || '';
+    document.getElementById('tFromPlant').value = t.fromPlant || '';
+    document.getElementById('tTo').value = t.to || '';
+    document.getElementById('tToPlant').value = t.toPlant || '';
+    document.getElementById('tLGross').value = t.loadGross || '';
+    document.getElementById('tLTare').value = t.loadTare || '';
+    document.getElementById('tLNet').value = t.loadNet || '';
+    document.getElementById('tLRate').value = t.loadRate || '';
+    document.getElementById('tLPlace').value = t.loadPlace || '';
+    document.getElementById('tLBhatta').value = t.loadBhatta || 0;
+    document.getElementById('tUGross').value = t.unloadGross || '';
+    document.getElementById('tUTare').value = t.unloadTare || '';
+    document.getElementById('tUNet').value = t.unloadNet || '';
+    document.getElementById('tURate').value = t.unloadRate || '';
+    document.getElementById('tUPlace').value = t.unloadPlace || '';
+    document.getElementById('tNotes').value = t.notes || '';
+  } else {
+    document.getElementById('tripModalTitle').textContent = 'Add New Trip';
+    document.getElementById('tNo').value = APP_DATA.trips.length + 1;
+    ['tFrom','tFromPlant','tTo','tToPlant','tLGross','tLTare','tLNet','tLRate','tLPlace','tUGross','tUTare','tUNet','tURate','tUPlace','tNotes'].forEach(id => document.getElementById(id).value = '');
+  }
+  document.getElementById('tripModal').classList.add('open');
+}
+
+async function saveTrip() {
+  const editId = document.getElementById('editTripId').value;
+  const obj = {
+    id: editId || ('TRP-' + Date.now()),
+    truck: document.getElementById('tTruck').value,
+    tripNo: parseInt(document.getElementById('tNo').value) || 1,
+    driver: document.getElementById('tDriver').value.trim(),
+    date: document.getElementById('tDate').value,
+    unloadDate: document.getElementById('tUnloadDate').value,
+    distance: parseFloat(document.getElementById('tDist').value) || null,
+    from: document.getElementById('tFrom').value.trim(),
+    fromPlant: document.getElementById('tFromPlant').value.trim(),
+    to: document.getElementById('tTo').value.trim(),
+    toPlant: document.getElementById('tToPlant').value.trim(),
+    loadGross: parseFloat(document.getElementById('tLGross').value) || null,
+    loadTare: parseFloat(document.getElementById('tLTare').value) || null,
+    loadNet: parseFloat(document.getElementById('tLNet').value) || null,
+    loadRate: parseFloat(document.getElementById('tLRate').value) || 0,
+    loadPlace: document.getElementById('tLPlace').value.trim(),
+    loadBhatta: parseFloat(document.getElementById('tLBhatta').value) || 0,
+    unloadGross: parseFloat(document.getElementById('tUGross').value) || null,
+    unloadTare: parseFloat(document.getElementById('tUTare').value) || null,
+    unloadNet: parseFloat(document.getElementById('tUNet').value) || null,
+    unloadRate: parseFloat(document.getElementById('tURate').value) || 0,
+    unloadPlace: document.getElementById('tUPlace').value.trim(),
+    notes: document.getElementById('tNotes').value.trim(),
+    status: 'Completed'
+  };
+  if (editId) {
+    const idx = APP_DATA.trips.findIndex(x => x.id === editId);
+    if (idx !== -1) APP_DATA.trips[idx] = obj;
+  } else {
+    APP_DATA.trips.push(obj);
+  }
+  closeModal('tripModal');
+  renderAll();
+  await persistAndSync();
+  showToast('Trip saved & encrypted!');
+}
+
+async function deleteTrip(id) {
+  if (!confirm('Delete this trip?')) return;
+  APP_DATA.trips = APP_DATA.trips.filter(x => x.id !== id);
+  renderAll();
+  await persistAndSync();
+}
+
+function openExpenseModal(defaultCat = 'Diesel') {
+  document.getElementById('eCat').value = defaultCat;
+  document.getElementById('eAmt').value = '';
+  document.getElementById('eLitres').value = '';
+  document.getElementById('eNote').value = '';
+  document.getElementById('expenseModal').classList.add('open');
+}
+
+async function saveExpense() {
+  const cat = document.getElementById('eCat').value;
+  APP_DATA.expenses.push({
+    id: 'EXP-' + Date.now(),
+    truck: document.getElementById('eTruck').value,
+    date: document.getElementById('eDate').value,
+    category: cat,
+    pump: cat === 'Diesel' ? document.getElementById('ePump').value : '',
+    litres: parseFloat(document.getElementById('eLitres').value) || null,
+    amount: parseFloat(document.getElementById('eAmt').value) || 0,
+    paymentStatus: document.getElementById('eStatus').value,
+    note: document.getElementById('eNote').value.trim()
+  });
+  closeModal('expenseModal');
+  renderAll();
+  await persistAndSync();
+  showToast('Expense logged & encrypted!');
+}
+
+async function toggleExpenseStatus(id) {
+  const exp = APP_DATA.expenses.find(x => x.id === id);
+  if (exp) {
+    exp.paymentStatus = exp.paymentStatus === 'Unpaid' ? 'Paid' : 'Unpaid';
+    renderAll();
+    await persistAndSync();
+  }
+}
+
+async function deleteExpense(id) {
+  if (!confirm('Delete this expense entry?')) return;
+  APP_DATA.expenses = APP_DATA.expenses.filter(x => x.id !== id);
+  renderAll();
+  await persistAndSync();
+}
+
+function openAdvanceModal() {
+  document.getElementById('aAmt').value = '';
+  document.getElementById('aNote').value = '';
+  document.getElementById('advanceModal').classList.add('open');
+}
+
+async function saveAdvance() {
+  APP_DATA.advances.push({
+    id: 'ADV-' + Date.now(),
+    date: document.getElementById('aDate').value,
+    driver: document.getElementById('aDriver').value,
+    truck: document.getElementById('aTruck').value,
+    amount: parseFloat(document.getElementById('aAmt').value) || 0,
+    note: document.getElementById('aNote').value.trim()
+  });
+  closeModal('advanceModal');
+  renderAll();
+  await persistAndSync();
+  showToast('Driver advance recorded!');
+}
+
+async function deleteAdvance(id) {
+  if (!confirm('Delete this advance record?')) return;
+  APP_DATA.advances = APP_DATA.advances.filter(x => x.id !== id);
+  renderAll();
+  await persistAndSync();
+}
+
+async function markAttendance() {
+  const date = document.getElementById('attDateInput').value;
+  const driver = document.getElementById('attDriverInput').value;
+  const status = document.getElementById('attStatusInput').value;
+  const truck = driver === 'Raja' ? 'CG08BD9164' : 'MH35AJ4471';
+  const existing = APP_DATA.attendance.find(x => x.date === date && x.driver === driver);
+  if (existing) existing.status = status;
+  else APP_DATA.attendance.push({ date, driver, truck, status });
+  renderDrivers();
+  await persistAndSync();
+  showToast(`Attendance marked: ${driver} (${status})`);
+}
+
+// ==========================================
+// 6. BACKUP, RESTORE & CSV EXPORT
+// ==========================================
+function triggerDownload(filename, contentStr, mime = 'application/json') {
+  const blob = new Blob([contentStr], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+async function downloadEncryptedBackup() {
+  const env = await CryptoVault.encryptObject(APP_DATA, SESSION_MASTER_PWD);
+  triggerDownload(`data_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(env, null, 2));
+}
+
+function downloadPlainBackup() {
+  triggerDownload(`fleet_backup_plain_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(APP_DATA, null, 2));
+}
+
+function exportCSVReport() {
+  const headers = ['TripNo','Date','Truck','Driver','From','FromPlant','To','ToPlant','LoadNetKg','UnloadNetKg','LoadRate','UnloadRate','EstFreightINR','Notes'];
+  const rows = APP_DATA.trips.map(t => [
+    t.tripNo, t.date, t.truck, t.driver, t.from, t.fromPlant, t.to, t.toPlant,
+    t.loadNet||0, t.unloadNet||0, t.loadRate||0, t.unloadRate||0, calcTripRevenue(t).toFixed(2), (t.notes||'').replace(/,/g,' ')
+  ].join(','));
+  triggerDownload(`Fleet_Trips_Export_${new Date().toISOString().slice(0,10)}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv');
+}
+
+function handleRestoreFile(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed.schema === 'FleetVault-AES256GCM-v1') {
+        APP_DATA = await CryptoVault.decryptObject(parsed, SESSION_MASTER_PWD);
+      } else if (parsed.trips && parsed.expenses) {
+        APP_DATA = parsed;
+      } else {
+        throw new Error('Unrecognized backup format.');
+      }
+      renderAll();
+      await persistAndSync(true);
+      showToast('Backup restored & re-encrypted successfully!');
+    } catch (err) {
+      alert('Restore Failed: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+async function restoreDefaultExcelSeed() {
+  if (!confirm('Reset all records back to the original 82-trip Excel import?')) return;
+  APP_DATA = JSON.parse(JSON.stringify(SEED_DATA));
+  renderAll();
+  await persistAndSync(true);
+  showToast('Restored original Excel dataset.');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 3200);
+}
+</script>
+</body>
+</html>
