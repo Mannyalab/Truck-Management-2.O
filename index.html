@@ -245,6 +245,73 @@
     background: var(--bg); border: 1px solid var(--border); padding: 9px; border-radius: 10px; margin-bottom: 8px;
   }
 
+  /* Crisp Alignment & Clickable Dashboard Enhancements */
+  table th, table td {
+    white-space: nowrap;
+    vertical-align: middle;
+    line-height: 1.35;
+  }
+  .wrap-col { white-space: normal; min-width: 170px; max-width: 280px; }
+  .kpi-card.clickable {
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .kpi-card.clickable:hover {
+    transform: translateY(-2px);
+    border-color: rgba(59, 130, 246, 0.55);
+    box-shadow: 0 10px 26px -10px rgba(59, 130, 246, 0.35);
+  }
+  .kpi-card.clickable .kpi-link-hint {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 10.5px;
+    color: #60a5fa;
+    font-weight: 600;
+  }
+  .truck-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .truck-card {
+    background: linear-gradient(180deg, rgba(27,37,56,0.92) 0%, rgba(15,23,42,0.96) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.15s ease;
+  }
+  .truck-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(59, 130, 246, 0.6);
+  }
+  .truck-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .truck-card-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 12px;
+    font-size: 12px;
+  }
+  .t-stat-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .t-stat-val { font-size: 14px; font-weight: 700; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .quick-open-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px dashed var(--border);
+  }
+
   /* Mobile-First Responsive Polish: minimize horizontal scrolling */
   @media (max-width: 768px) {
     header { padding: 9px 12px; gap: 8px; }
@@ -268,8 +335,8 @@
     .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); gap: 9px; }
     .table-wrap { max-height: 68vh; border-radius: 10px; }
     table { font-size: 11px; table-layout: auto; }
-    th { white-space: normal; line-height: 1.25; padding: 6px 5px; font-size: 10px; }
-    td { padding: 6px 5px; font-size: 11px; line-height: 1.3; }
+    th { white-space: nowrap; line-height: 1.3; padding: 8px 8px; font-size: 11px; }
+    td { white-space: nowrap; padding: 8px 8px; font-size: 11.5px; line-height: 1.35; }
     .modal-backdrop { padding: 0; align-items: flex-end; }
     .modal {
       max-width: 100%; width: 100%; max-height: 93vh;
@@ -355,6 +422,14 @@
   <!-- TAB 1: DASHBOARD -->
   <section id="tab-dashboard" class="tab-panel active">
     <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>🚛 Truck-Wise Overview (Click any truck card to open Trips)</h2>
+        <span class="badge badge-neutral">Live Summary</span>
+      </div>
+      <div class="truck-overview-grid" id="truckOverviewGrid"></div>
+    </div>
 
     <div class="grid-2">
       <div class="panel">
@@ -1905,6 +1980,23 @@ function switchTab(tabName, btn) {
   if (tabName === 'ledgers') renderLedgerStatement();
 }
 
+function goToTab(tabName, truckFilter = null) {
+  if (truckFilter) {
+    const sel = document.getElementById('globalTruckFilter');
+    if (sel) {
+      sel.value = truckFilter;
+      renderAll();
+    }
+  }
+  const navButtons = Array.from(document.querySelectorAll('#mainNav button'));
+  const targetBtn = navButtons.find(b => (b.getAttribute('onclick') || '').includes(`'${tabName}'`));
+  if (targetBtn) {
+    switchTab(tabName, targetBtn);
+    targetBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function fmtINR(n) {
   return '₹' + (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 }
@@ -1963,14 +2055,125 @@ function renderDashboard() {
   const totalAdv = advances.reduce((s, a) => s + (a.amount || 0), 0);
   const unpaidCredit = expenses.filter(e => e.paymentStatus === 'Unpaid').reduce((s, e) => s + (e.amount || 0), 0);
 
+  const paidSelling = trips.filter(t => t.paymentReceived === 'Received').reduce((s, t) => s + calcTripSelling(t), 0);
+  const pendingSelling = trips.filter(t => t.paymentReceived === 'Not Received').reduce((s, t) => s + calcTripSelling(t), 0);
+  const totalAllExpenses = dieselCost + otherTruckCost + drvExpCost;
+
+  // Compute mileage per truck from odometer logs
+  const mileageByTruck = {};
+  const allDieselOdo = {};
+  APP_DATA.expenses
+    .filter(e => e.category === 'Diesel' && e.odometer && Number(e.odometer) > 0)
+    .sort((a, b) => (a.date || '').localeCompare(b.date || '') || Number(a.odometer) - Number(b.odometer))
+    .forEach(e => {
+      if (!allDieselOdo[e.truck]) allDieselOdo[e.truck] = [];
+      allDieselOdo[e.truck].push(e);
+    });
+  Object.entries(allDieselOdo).forEach(([trk, list]) => {
+    let totalKm = 0, totalFuel = 0;
+    for (let i = 1; i < list.length; i++) {
+      const prev = list[i - 1], curr = list[i];
+      const dist = Number(curr.odometer) - Number(prev.odometer);
+      if (dist > 0) {
+        let fuelUsed = Number(curr.litres) || 0;
+        if (prev.fuelRemaining !== null && prev.fuelRemaining !== undefined && prev.fuelRemaining !== '' &&
+            curr.fuelRemaining !== null && curr.fuelRemaining !== undefined && curr.fuelRemaining !== '') {
+          const calcUsed = (Number(prev.fuelRemaining) + (Number(prev.litres) || 0)) - Number(curr.fuelRemaining);
+          if (calcUsed > 0) fuelUsed = calcUsed;
+        }
+        totalKm += dist;
+        totalFuel += fuelUsed;
+      }
+    }
+    if (totalKm > 0 && totalFuel > 0) mileageByTruck[trk] = (totalKm / totalFuel);
+  });
+
   document.getElementById('kpiGrid').innerHTML = `
-    <div class="kpi-card"><div class="kpi-title">Total Trips</div><div class="kpi-val">${totalTrips}</div><div class="kpi-sub">Sorted Chronologically</div></div>
-    <div class="kpi-card"><div class="kpi-title">Unloaded Tonnage</div><div class="kpi-val">${(totalUnloadKg/1000).toFixed(2)} MT</div><div class="kpi-sub">Loaded: ${(totalLoadKg/1000).toFixed(2)} MT</div></div>
-    <div class="kpi-card"><div class="kpi-title">Selling vs Buying Total</div><div class="kpi-val" style="color:var(--success)">${fmtINR(estSelling)}</div><div class="kpi-sub">Buying: ${fmtINR(estBuying)} | Margin: ${fmtINR(estSelling - estBuying)}</div></div>
-    <div class="kpi-card"><div class="kpi-title">Total Diesel Spend</div><div class="kpi-val" style="color:var(--warning)">${fmtINR(dieselCost)}</div><div class="kpi-sub">${dieselLitres.toFixed(1)} Litres logged</div></div>
-    <div class="kpi-card"><div class="kpi-title">Truck Ops + Driver Expenses</div><div class="kpi-val">${fmtINR(otherTruckCost + drvExpCost)}</div><div class="kpi-sub">Truck Ops: ${fmtINR(otherTruckCost)} | Driver: ${fmtINR(drvExpCost)}</div></div>
-    <div class="kpi-card"><div class="kpi-title">Driver Advance vs Remaining</div><div class="kpi-val" style="color:var(--danger)">${fmtINR(totalAdv)}</div><div class="kpi-sub">Rem w/ Drivers: ${fmtINR(totalAdv - drvExpCost)} | Pump Due: ${fmtINR(unpaidCredit)}</div></div>
+    <div class="kpi-card clickable" onclick="goToTab('trips')">
+      <div class="kpi-title">Total Trips</div>
+      <div class="kpi-val">${totalTrips}</div>
+      <div class="kpi-sub">Sorted Chronologically • ${(totalUnloadKg/1000).toFixed(1)} MT Unloaded</div>
+      <span class="kpi-link-hint">Open Trips →</span>
+    </div>
+    <div class="kpi-card clickable" onclick="goToTab('trips')">
+      <div class="kpi-title">Payment Hisaab (Selling)</div>
+      <div class="kpi-val" style="color:var(--success)">${fmtINR(estSelling)}</div>
+      <div class="kpi-sub">Paid: ${fmtINR(paidSelling)} | Pending: <span style="color:var(--danger); font-weight:700;">${fmtINR(pendingSelling)}</span></div>
+      <span class="kpi-link-hint">View Trips & Payments →</span>
+    </div>
+    <div class="kpi-card clickable" onclick="goToTab('diesel')">
+      <div class="kpi-title">Total Diesel Spend</div>
+      <div class="kpi-val" style="color:var(--warning)">${fmtINR(dieselCost)}</div>
+      <div class="kpi-sub">${dieselLitres.toFixed(1)} Litres • Pump Due: ${fmtINR(unpaidCredit)}</div>
+      <span class="kpi-link-hint">Open Diesel & Mileage →</span>
+    </div>
+    <div class="kpi-card clickable" onclick="goToTab('expenses')">
+      <div class="kpi-title">Total Expenses (All)</div>
+      <div class="kpi-val" style="color:#f87171">${fmtINR(totalAllExpenses)}</div>
+      <div class="kpi-sub">Diesel: ${fmtINR(dieselCost)} | Ops: ${fmtINR(otherTruckCost)} | Drv: ${fmtINR(drvExpCost)}</div>
+      <span class="kpi-link-hint">Open Truck Expenses →</span>
+    </div>
+    <div class="kpi-card clickable" onclick="goToTab('driverExpenses')">
+      <div class="kpi-title">Driver Advance vs Balance</div>
+      <div class="kpi-val" style="color:var(--warning)">${fmtINR(totalAdv)}</div>
+      <div class="kpi-sub">Spent: ${fmtINR(drvExpCost)} | Rem w/ Driver: ${fmtINR(totalAdv - drvExpCost)}</div>
+      <span class="kpi-link-hint">Open Driver Expenses →</span>
+    </div>
+    <div class="kpi-card clickable" onclick="goToTab('ledgers')">
+      <div class="kpi-title">Buying vs Gross Margin</div>
+      <div class="kpi-val" style="color:var(--success)">${fmtINR(estSelling - estBuying)}</div>
+      <div class="kpi-sub">Buying Total: ${fmtINR(estBuying)} • Loaded: ${(totalLoadKg/1000).toFixed(1)} MT</div>
+      <span class="kpi-link-hint">Open Ledgers →</span>
+    </div>
   `;
+
+  // Populate Truck-Wise Overview Cards
+  const trkFilterVal = document.getElementById('globalTruckFilter').value;
+  const visibleTrucks = (APP_DATA.trucks || []).filter(t => trkFilterVal === 'ALL' || t.regNo === trkFilterVal);
+  const overviewEl = document.getElementById('truckOverviewGrid');
+  if (overviewEl) {
+    overviewEl.innerHTML = visibleTrucks.map(trkObj => {
+      const reg = trkObj.regNo;
+      const tTrips = APP_DATA.trips.filter(t => t.truck === reg);
+      const tExps = APP_DATA.expenses.filter(e => e.truck === reg);
+      const tDrvExps = (APP_DATA.driverExpenses || []).filter(d => d.truck === reg);
+      const tDiesel = tExps.filter(e => e.category === 'Diesel').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const tOps = tExps.filter(e => e.category !== 'Diesel').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const tDrv = tDrvExps.reduce((s, d) => s + (Number(d.amount) || 0), 0);
+      const tTotalExp = tDiesel + tOps + tDrv;
+      const tPaid = tTrips.filter(t => t.paymentReceived === 'Received').reduce((s, t) => s + calcTripSelling(t), 0);
+      const tPending = tTrips.filter(t => t.paymentReceived === 'Not Received').reduce((s, t) => s + calcTripSelling(t), 0);
+      const tUnpaidExp = tExps.filter(e => e.paymentStatus === 'Unpaid').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const tMT = tTrips.reduce((s, t) => s + ((t.unloadNet || t.loadNet || 0) / 1000), 0);
+      const avg = mileageByTruck[reg] ? `${mileageByTruck[reg].toFixed(2)} km/L` : '—';
+
+      return `
+        <div class="truck-card" onclick="goToTab('trips', '${reg}')">
+          <div class="truck-card-head">
+            <div>
+              <div style="font-size:15px; font-weight:700;">🚛 ${reg}</div>
+              <div style="font-size:11.5px; color:var(--muted);">Driver: ${trkObj.driver || 'Unassigned'} • ${tMT.toFixed(1)} MT</div>
+            </div>
+            <span class="badge badge-ok">${tTrips.length} Trips</span>
+          </div>
+          <div class="truck-card-stats">
+            <div><div class="t-stat-label">Total Expense</div><div class="t-stat-val" style="color:#f87171;">${fmtINR(tTotalExp)}</div></div>
+            <div><div class="t-stat-label">Mileage Avg</div><div class="t-stat-val" style="color:var(--success);">${avg}</div></div>
+            <div><div class="t-stat-label">Payment Received</div><div class="t-stat-val" style="color:var(--success);">${fmtINR(tPaid)}</div></div>
+            <div><div class="t-stat-label">Payment Pending</div><div class="t-stat-val" style="color:var(--warning);">${fmtINR(tPending)}</div></div>
+            <div><div class="t-stat-label">Diesel Spend</div><div class="t-stat-val">${fmtINR(tDiesel)}</div></div>
+            <div><div class="t-stat-label">Pump / Exp Due</div><div class="t-stat-val" style="color:${tUnpaidExp>0?'var(--danger)':'var(--muted)'};">${fmtINR(tUnpaidExp)}</div></div>
+          </div>
+          <div class="quick-open-row" onclick="event.stopPropagation()">
+            <button class="btn-secondary btn-sm" onclick="goToTab('trips', '${reg}')">Trips →</button>
+            <button class="btn-secondary btn-sm" onclick="goToTab('diesel', '${reg}')">Diesel →</button>
+            <button class="btn-secondary btn-sm" onclick="goToTab('expenses', '${reg}')">Truck Exp →</button>
+            <button class="btn-secondary btn-sm" onclick="goToTab('driverExpenses', '${reg}')">Driver Exp →</button>
+          </div>
+        </div>
+      `;
+    }).join('') || '<p style="color:var(--muted);">No trucks configured.</p>';
+  }
 
   const variances = trips
     .filter(t => t.loadNet && t.unloadNet && Math.abs(t.unloadNet - t.loadNet) >= 250)
