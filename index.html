@@ -194,6 +194,7 @@
     <button class="btn-secondary" onclick="openMasterManagerModal('trucks')">⚙️ Manage Fleet / Masters (PIN)</button>
     <button class="btn-secondary" onclick="syncNow(true)">🔄 Force Sync</button>
     <button class="btn-secondary" onclick="lockApp()">🔒 Lock</button>
+    <button class="btn-danger" onclick="exitApp()" title="Exit application">🚪 Exit</button>
   </div>
 </header>
 
@@ -253,7 +254,9 @@
         <h2>🛣️ Date-Sorted Trip & Kata Register (Auto-Reindexed)</h2>
         <div class="filters">
           <input type="text" id="tripSearch" placeholder="Search trip #, place, plant, driver..." oninput="renderTrips()" />
-          <input type="month" id="tripMonthFilter" onchange="renderTrips()" />
+          <input type="date" id="tripFromDate" onchange="renderTrips()" title="Trip From Date" />
+          <input type="date" id="tripToDate" onchange="renderTrips()" title="Trip To Date" />
+          <button class="btn-secondary" onclick="clearTripDateRange()">Clear Dates</button>
           <button class="btn-secondary" onclick="resequenceAllTripsAndSave(true)" title="Force chronological re-sorting and trip number alignment">🔄 Re-Sort Dates</button>
           <button class="btn-secondary" onclick="openMasterManagerModal('plants')">🏭 Plants (PIN)</button>
           <button class="btn-success" onclick="openTripModal()">+ Add New Trip</button>
@@ -597,9 +600,10 @@
 <div class="modal-backdrop" id="expenseModal">
   <div class="modal" style="max-width:640px;">
     <div class="panel-header">
-      <h2>Add Fuel / Truck Expense(s)</h2>
+      <h2 id="expenseModalTitle">Add Fuel / Truck Expense(s)</h2>
       <button class="btn-secondary" onclick="closeModal('expenseModal')">✕</button>
     </div>
+    <input type="hidden" id="editExpenseId" />
     <div class="grid-3">
       <div class="form-group"><label>Date</label><input type="date" id="eDate" /></div>
       <div class="form-group"><label>Truck</label><select id="eTruck" onchange="populateTripSelect('eTripId', this.value)"></select></div>
@@ -666,9 +670,10 @@
 <div class="modal-backdrop" id="driverExpenseModal">
   <div class="modal" style="max-width:660px;">
     <div class="panel-header">
-      <h2>🧾 Add Driver Trip-Linked Expense(s) & Advance</h2>
+      <h2 id="driverExpenseModalTitle">🧾 Add Driver Trip-Linked Expense(s) & Advance</h2>
       <button class="btn-secondary" onclick="closeModal('driverExpenseModal')">✕</button>
     </div>
+    <input type="hidden" id="editDriverExpenseId" />
     <div class="grid-2">
       <div class="form-group"><label>Date</label><input type="date" id="deDate" /></div>
       <div class="form-group"><label>Truck</label><select id="deTruck" onchange="populateTripSelect('deTripId', this.value)"></select></div>
@@ -886,8 +891,10 @@ function updatePinHintUI() {
 function resequenceAllTripsChronologically() {
   if (!APP_DATA || !Array.isArray(APP_DATA.trips)) return;
 
+  // Preserve original relative order for same-date trips
   APP_DATA.trips.forEach((t, idx) => { t._origOrder = idx; });
 
+  // Group trips by truck and sort each truck's trips chronologically by date
   const byTruck = {};
   APP_DATA.trips.forEach(t => {
     const trk = t.truck || 'UNKNOWN';
@@ -910,9 +917,13 @@ function resequenceAllTripsChronologically() {
     });
   });
 
+  // Sort global array by date ascending so tables & dropdowns stay clean
   sortedAll.sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.tripNo - b.tripNo));
   APP_DATA.trips = sortedAll;
 
+  // Note: Because expenses, driverExpenses, and advances link via stable `trip.id`,
+  // every linked expense/driver-expense/advance automatically displays the updated `trip.tripNo` and route!
+  // Also align any linked record's truck if needed
   const tripMap = {};
   APP_DATA.trips.forEach(t => { tripMap[t.id] = t; });
   (APP_DATA.expenses || []).forEach(e => {
@@ -1271,6 +1282,16 @@ function lockApp() {
   PIN_UNLOCKED_UNTIL = 0;
   document.getElementById('authMasterPwd').value = '';
   document.getElementById('lockScreen').style.display = 'flex';
+}
+
+function exitApp() {
+  if (!confirm('Exit FleetVault Pro? Your latest encrypted data is saved.')) return;
+  lockApp();
+  window.close();
+  // Fallback if browser blocks window.close() on a normal tab
+  setTimeout(() => {
+    showToast('App locked safely. You can now close this browser tab.');
+  }, 150);
 }
 
 function setSyncStatus(type, text) {
@@ -1859,13 +1880,21 @@ function renderDashboard() {
     `).join('');
 }
 
+function clearTripDateRange() {
+  document.getElementById('tripFromDate').value = '';
+  document.getElementById('tripToDate').value = '';
+  renderTrips();
+}
+
 function renderTrips() {
   const { trips } = getFilteredData();
   const q = document.getElementById('tripSearch').value.toLowerCase();
-  const mo = document.getElementById('tripMonthFilter').value;
+  const fromD = document.getElementById('tripFromDate').value;
+  const toD = document.getElementById('tripToDate').value;
 
   const filtered = trips.filter(t => {
-    if (mo && !(t.date || '').startsWith(mo)) return false;
+    if (fromD && (t.date || '') < fromD) return false;
+    if (toD && (t.date || '') > toD) return false;
     if (q) {
       const hay = `${t.tripNo} ${t.from} ${t.fromPlant} ${t.to} ${t.toPlant} ${t.driver} ${t.notes} ${t.paymentReceived}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -1977,7 +2006,10 @@ function renderDiesel() {
       <td class="num"><b>${fmtINR(e.amount)}</b></td>
       <td><span class="badge ${badgeCls}" style="cursor:pointer;" onclick="toggleExpenseStatus('${e.id}')">${e.paymentStatus||'Paid'}</span></td>
       <td>${renderDocChip('expenses', e.id, e.images, 'Fuel ' + e.date)}</td>
-      <td><button class="btn-danger btn-sm" onclick="deleteExpense('${e.id}')">✕</button></td>
+      <td style="white-space:nowrap;">
+        <button class="btn-secondary btn-sm" onclick="openEditExpenseModal('${e.id}')">Edit</button>
+        <button class="btn-danger btn-sm" onclick="deleteExpense('${e.id}')">✕</button>
+      </td>
     </tr>`;
   }).join('');
 }
@@ -1985,20 +2017,47 @@ function renderDiesel() {
 function renderExpenses() {
   const { expenses } = getFilteredData();
   const cf = document.getElementById('expCatFilter').value;
-  const rows = expenses.filter(e => e.category !== 'Diesel' && (cf === 'ALL' || e.category === cf)).slice().reverse();
+  const filtered = expenses.filter(e => e.category !== 'Diesel' && (cf === 'ALL' || e.category === cf));
 
-  document.getElementById('expensesTableBody').innerHTML = rows.map(e => {
-    const badgeCls = e.paymentStatus === 'Unpaid' ? 'badge-err' : (e.paymentStatus === 'Not Applicable' ? 'badge-neutral' : 'badge-ok');
+  // Group same-trip expenses into a single row
+  const grouped = [];
+  const tripIndexMap = {};
+  filtered.forEach(e => {
+    const key = e.tripId ? `TRIP:${e.tripId}` : `SINGLE:${e.id}`;
+    if (e.tripId && tripIndexMap[key] !== undefined) {
+      grouped[tripIndexMap[key]].items.push(e);
+    } else {
+      if (e.tripId) tripIndexMap[key] = grouped.length;
+      grouped.push({ key, tripId: e.tripId, truck: e.truck, date: e.date, items: [e] });
+    }
+  });
+
+  grouped.reverse();
+
+  document.getElementById('expensesTableBody').innerHTML = grouped.map(g => {
+    const totalAmt = g.items.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const allImgs = g.items.flatMap(x => x.images || []);
+    const catsHtml = g.items.map(x => `<span class="badge badge-warn" style="margin:1px;">${x.category} (${fmtINR(x.amount)})</span>`).join(' ');
+    const notesHtml = g.items.map(x => `<div style="font-size:11.5px; color:var(--muted);">${x.category}: ${x.note || '-'} <button class="btn-secondary btn-sm" style="padding:1px 5px; font-size:10px;" onclick="openEditExpenseModal('${x.id}')">Edit</button> <button class="btn-danger btn-sm" style="padding:1px 5px; font-size:10px;" onclick="deleteExpense('${x.id}')">✕</button></div>`).join('');
+    const primary = g.items[0];
+    const hasUnpaid = g.items.some(x => x.paymentStatus === 'Unpaid');
+    const statusText = g.items.length > 1 ? (hasUnpaid ? 'Partial/Unpaid' : 'Paid ('+g.items.length+')') : (primary.paymentStatus || 'Paid');
+    const badgeCls = hasUnpaid || primary.paymentStatus === 'Unpaid' ? 'badge-err' : (primary.paymentStatus === 'Not Applicable' ? 'badge-neutral' : 'badge-ok');
+    const docChip = allImgs.length
+      ? `<button class="img-chip" onclick="previewSingleImage('${allImgs[0].dataUrl}', 'Expense Docs (${allImgs.length})')">🖼️ ${allImgs.length}</button>`
+      : '<span style="color:var(--muted); font-size:11px;">—</span>';
+
     return `<tr>
-      <td>${e.date}</td><td>${e.truck}</td><td>${getTripLabelById(e.tripId)}</td>
-      <td><span class="badge badge-warn">${e.category}</span></td>
-      <td class="num"><b>${fmtINR(e.amount)}</b></td>
-      <td><span class="badge ${badgeCls}" style="cursor:pointer;" onclick="toggleExpenseStatus('${e.id}')">${e.paymentStatus||'Paid'}</span></td>
-      <td style="color:var(--muted);">${e.note || ''}</td>
-      <td>${renderDocChip('expenses', e.id, e.images, e.category)}</td>
+      <td>${g.date}</td><td>${g.truck}</td><td>${getTripLabelById(g.tripId)}</td>
+      <td>${catsHtml}</td>
+      <td class="num"><b>${fmtINR(totalAmt)}</b></td>
+      <td><span class="badge ${badgeCls}" style="cursor:pointer;" onclick="toggleExpenseStatus('${primary.id}')">${statusText}</span></td>
+      <td>${g.items.length > 1 ? notesHtml : `<span style="color:var(--muted);">${primary.note || ''}</span>`}</td>
+      <td>${docChip}</td>
       <td style="white-space:nowrap;">
-        ${e.tripId ? `<button class="btn-secondary btn-sm" onclick="openTruckExpenseModalForTrip('${e.tripId}')" title="Add more truck expenses to this trip">+More</button>` : ''}
-        <button class="btn-danger btn-sm" onclick="deleteExpense('${e.id}')">✕</button>
+        ${g.items.length === 1 ? `<button class="btn-secondary btn-sm" onclick="openEditExpenseModal('${primary.id}')">Edit</button>` : ''}
+        ${g.tripId ? `<button class="btn-secondary btn-sm" onclick="openTruckExpenseModalForTrip('${g.tripId}')" title="Add more truck expenses to this trip">+More</button>` : ''}
+        ${g.items.length === 1 ? `<button class="btn-danger btn-sm" onclick="deleteExpense('${primary.id}')">✕</button>` : ''}
       </td>
     </tr>`;
   }).join('');
@@ -2010,6 +2069,7 @@ function renderDriverExpenses() {
   const cf = document.getElementById('drvExpCatFilter').value;
   const sf = document.getElementById('drvExpStatusFilter').value;
 
+  // Calculate Advance Given vs Driver Expenses Spent vs Remaining Balance
   const relevantAdvances = advances.filter(a => (!df || df === 'ALL' || a.driver === df));
   const relevantAllDrvExps = driverExpenses.filter(d => (!df || df === 'ALL' || d.driver === df));
 
@@ -2040,28 +2100,53 @@ function renderDriverExpenses() {
     `;
   }
 
-  const rows = driverExpenses.filter(d => {
+  const filtered = driverExpenses.filter(d => {
     if (df && df !== 'ALL' && d.driver !== df) return false;
     if (cf && cf !== 'ALL' && d.category !== cf) return false;
     if (sf && sf !== 'ALL' && d.paymentStatus !== sf) return false;
     return true;
-  }).slice().reverse();
+  });
 
-  document.getElementById('driverExpensesTableBody').innerHTML = rows.map(d => {
-    const badgeCls = d.paymentStatus === 'Unpaid' ? 'badge-err' : (d.paymentStatus === 'Not Applicable' ? 'badge-neutral' : 'badge-ok');
+  const grouped = [];
+  const tripIdxMap = {};
+  filtered.forEach(d => {
+    const key = d.tripId ? `TRIP:${d.tripId}` : `SINGLE:${d.id}`;
+    if (d.tripId && tripIdxMap[key] !== undefined) {
+      grouped[tripIdxMap[key]].items.push(d);
+    } else {
+      if (d.tripId) tripIdxMap[key] = grouped.length;
+      grouped.push({ key, tripId: d.tripId, truck: d.truck, date: d.date, driver: d.driver, items: [d] });
+    }
+  });
+  grouped.reverse();
+
+  document.getElementById('driverExpensesTableBody').innerHTML = grouped.map(g => {
+    const totalAmt = g.items.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const allImgs = g.items.flatMap(x => x.images || []);
+    const catsHtml = g.items.map(x => `<span class="badge badge-warn" style="margin:1px;">${x.category} (${fmtINR(x.amount)})</span>`).join(' ');
+    const notesHtml = g.items.map(x => `<div style="font-size:11.5px; color:var(--muted);">${x.category}: ${x.note || '-'} <button class="btn-secondary btn-sm" style="padding:1px 5px; font-size:10px;" onclick="openEditDriverExpenseModal('${x.id}')">Edit</button> <button class="btn-danger btn-sm" style="padding:1px 5px; font-size:10px;" onclick="deleteDriverExpense('${x.id}')">✕</button></div>`).join('');
+    const primary = g.items[0];
+    const hasUnpaid = g.items.some(x => x.paymentStatus === 'Unpaid');
+    const statusText = g.items.length > 1 ? (hasUnpaid ? 'Partial/Unpaid' : 'Paid ('+g.items.length+')') : primary.paymentStatus;
+    const badgeCls = hasUnpaid || primary.paymentStatus === 'Unpaid' ? 'badge-err' : (primary.paymentStatus === 'Not Applicable' ? 'badge-neutral' : 'badge-ok');
+    const docChip = allImgs.length
+      ? `<button class="img-chip" onclick="previewSingleImage('${allImgs[0].dataUrl}', 'Driver Docs (${allImgs.length})')">🖼️ ${allImgs.length}</button>`
+      : '<span style="color:var(--muted); font-size:11px;">—</span>';
+
     return `<tr>
-      <td>${d.date}</td>
-      <td>${d.truck}</td>
-      <td>${getTripLabelById(d.tripId)}</td>
-      <td><b>${d.driver}</b></td>
-      <td><span class="badge badge-warn">${d.category}</span></td>
-      <td class="num"><b>${fmtINR(d.amount)}</b></td>
-      <td><span class="badge ${badgeCls}" style="cursor:pointer;" onclick="toggleDriverExpenseStatus('${d.id}')">${d.paymentStatus}</span></td>
-      <td style="color:var(--muted);">${d.note || ''}</td>
-      <td>${renderDocChip('driverExpenses', d.id, d.images, d.driver + ' - ' + d.category)}</td>
+      <td>${g.date}</td>
+      <td>${g.truck}</td>
+      <td>${getTripLabelById(g.tripId)}</td>
+      <td><b>${g.driver}</b></td>
+      <td>${catsHtml}</td>
+      <td class="num"><b>${fmtINR(totalAmt)}</b></td>
+      <td><span class="badge ${badgeCls}" style="cursor:pointer;" onclick="toggleDriverExpenseStatus('${primary.id}')">${statusText}</span></td>
+      <td>${g.items.length > 1 ? notesHtml : `<span style="color:var(--muted);">${primary.note || ''}</span>`}</td>
+      <td>${docChip}</td>
       <td style="white-space:nowrap;">
-        ${d.tripId ? `<button class="btn-accent btn-sm" onclick="openDriverExpenseModalForTrip('${d.tripId}')" title="Add more expenses to this same trip">+More</button>` : ''}
-        <button class="btn-danger btn-sm" onclick="deleteDriverExpense('${d.id}')">✕</button>
+        ${g.items.length === 1 ? `<button class="btn-secondary btn-sm" onclick="openEditDriverExpenseModal('${primary.id}')">Edit</button>` : ''}
+        ${g.tripId ? `<button class="btn-accent btn-sm" onclick="openDriverExpenseModalForTrip('${g.tripId}')" title="Add more expenses to this same trip">+More</button>` : ''}
+        ${g.items.length === 1 ? `<button class="btn-danger btn-sm" onclick="deleteDriverExpense('${primary.id}')">✕</button>` : ''}
       </td>
     </tr>`;
   }).join('') || '<tr><td colspan="10" style="color:var(--muted);">No driver expenses logged yet. Click "+ Add Driver Expense(s)" to link expenses & advances to any Trip #.</td></tr>';
@@ -2127,6 +2212,7 @@ function renderLedgerStatement() {
 
   if (mode === 'driver') {
     const entries = [];
+    // Advances Given (Credit to driver / cash handed over)
     (APP_DATA.advances || []).filter(a => a.driver === entity && inRange(a.date)).forEach(a => {
       entries.push({
         date: a.date || '',
@@ -2139,6 +2225,7 @@ function renderLedgerStatement() {
         status: 'Paid'
       });
     });
+    // Driver Expenses (Spent by driver)
     (APP_DATA.driverExpenses || []).filter(d => d.driver === entity && inRange(d.date)).forEach(d => {
       entries.push({
         date: d.date || '',
@@ -2192,6 +2279,7 @@ function renderLedgerStatement() {
       rows: computedRows.map(r => [r.date, r.truck, r.tripId||'', r.type, r.desc.replace(/,/g,' '), r.advanceAmt, r.expenseAmt, r.runningBal, r.status])
     };
   } else {
+    // PLANT / PARTY LEDGER (Date-wise across FromPlant & ToPlant)
     const plantTrips = (APP_DATA.trips || [])
       .filter(t => inRange(t.date) && ((t.fromPlant || '').trim().toLowerCase() === entity.toLowerCase() || (t.toPlant || '').trim().toLowerCase() === entity.toLowerCase()))
       .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.tripNo - b.tripNo));
@@ -2429,6 +2517,7 @@ async function saveTrip() {
     APP_DATA.trips.push(obj);
   }
 
+  // Chronologically sort & re-number all trips for that truck & update linked records
   resequenceAllTripsChronologically();
   const savedTrip = APP_DATA.trips.find(x => x.id === obj.id);
 
@@ -2485,8 +2574,37 @@ function toggleDieselFields() {
   }
 }
 
+function openEditExpenseModal(id) {
+  const e = APP_DATA.expenses.find(x => x.id === id);
+  if (!e) return;
+  refreshAllDropdowns();
+  document.getElementById('editExpenseId').value = e.id;
+  document.getElementById('expenseModalTitle').textContent = `Edit ${e.category} Entry`;
+  document.getElementById('eDate').value = e.date || '';
+  document.getElementById('eTruck').value = e.truck;
+  populateTripSelect('eTripId', e.truck, e.tripId || '');
+  document.getElementById('eCat').value = e.category;
+  document.getElementById('dieselExtraFields').style.display = 'block';
+  document.getElementById('truckMultiExpenseBox').style.display = 'none';
+  document.getElementById('eAmt').value = e.amount || 0;
+  document.getElementById('eStatus').value = e.paymentStatus || 'Paid';
+  document.getElementById('eLitres').value = e.litres || '';
+  if (e.pump && ![...document.getElementById('ePump').options].some(o => o.value === e.pump)) {
+    document.getElementById('ePump').innerHTML += `<option value="${e.pump}">${e.pump}</option>`;
+  }
+  document.getElementById('ePump').value = e.pump || (APP_DATA.pumps[0] || '');
+  document.getElementById('eOdo').value = e.odometer || '';
+  document.getElementById('eFuelRem').value = (e.fuelRemaining !== null && e.fuelRemaining !== undefined) ? e.fuelRemaining : '';
+  document.getElementById('eNote').value = e.note || '';
+  MODAL_IMAGES.expense = JSON.parse(JSON.stringify(e.images || []));
+  renderModalThumbs('expense');
+  document.getElementById('expenseModal').classList.add('open');
+}
+
 function openExpenseModal(defaultCat = 'Diesel', preselectTripId = '') {
   refreshAllDropdowns();
+  document.getElementById('editExpenseId').value = '';
+  document.getElementById('expenseModalTitle').textContent = 'Add Fuel / Truck Expense(s)';
   document.getElementById('eCat').value = defaultCat;
   document.getElementById('truckExpenseBatchList').innerHTML = '';
   toggleDieselFields();
@@ -2514,11 +2632,38 @@ function openTruckExpenseModalForTrip(tripId) {
 }
 
 async function saveExpense() {
+  const editId = document.getElementById('editExpenseId').value;
   const cat = document.getElementById('eCat').value;
   const isDiesel = cat === 'Diesel';
   const truck = document.getElementById('eTruck').value;
   const tripId = document.getElementById('eTripId').value || null;
   const date = document.getElementById('eDate').value;
+
+  if (editId) {
+    const idx = APP_DATA.expenses.findIndex(x => x.id === editId);
+    if (idx !== -1) {
+      APP_DATA.expenses[idx] = {
+        ...APP_DATA.expenses[idx],
+        truck,
+        tripId,
+        date,
+        category: cat,
+        pump: isDiesel ? document.getElementById('ePump').value : '',
+        litres: isDiesel ? (parseFloat(document.getElementById('eLitres').value) || null) : null,
+        odometer: isDiesel ? (parseFloat(document.getElementById('eOdo').value) || null) : null,
+        fuelRemaining: (isDiesel && document.getElementById('eFuelRem').value !== '') ? parseFloat(document.getElementById('eFuelRem').value) : null,
+        amount: parseFloat(document.getElementById('eAmt').value) || 0,
+        paymentStatus: document.getElementById('eStatus').value,
+        note: document.getElementById('eNote').value.trim(),
+        images: MODAL_IMAGES.expense
+      };
+      closeModal('expenseModal');
+      renderAll();
+      await persistAndSync();
+      showToast('Entry updated & encrypted!');
+      return;
+    }
+  }
 
   if (isDiesel) {
     APP_DATA.expenses.push({
@@ -2624,8 +2769,35 @@ function updateDeModalBalance() {
   remEl.style.color = net >= 0 ? 'var(--success)' : 'var(--danger)';
 }
 
+function openEditDriverExpenseModal(id) {
+  const d = APP_DATA.driverExpenses.find(x => x.id === id);
+  if (!d) return;
+  refreshAllDropdowns();
+  document.getElementById('editDriverExpenseId').value = d.id;
+  document.getElementById('driverExpenseModalTitle').textContent = 'Edit Driver Expense Entry';
+  document.getElementById('deDate').value = d.date || '';
+  document.getElementById('deTruck').value = d.truck;
+  populateTripSelect('deTripId', d.truck, d.tripId || '');
+  document.getElementById('deDriver').value = d.driver;
+  document.getElementById('deAdvanceGiven').value = '';
+  document.getElementById('driverExpenseBatchList').innerHTML = '';
+  addDriverExpenseBatchRow(d.category);
+  const row = document.querySelector('#driverExpenseBatchList .batch-item-row');
+  if (row) {
+    row.querySelector('.de-amt').value = d.amount || 0;
+    row.querySelector('.de-status').value = d.paymentStatus || 'Paid';
+    row.querySelector('.de-note').value = d.note || '';
+  }
+  updateDeModalBalance();
+  MODAL_IMAGES.driverExpense = JSON.parse(JSON.stringify(d.images || []));
+  renderModalThumbs('driverExpense');
+  document.getElementById('driverExpenseModal').classList.add('open');
+}
+
 function openDriverExpenseModal(preselectTripId = '') {
   refreshAllDropdowns();
+  document.getElementById('editDriverExpenseId').value = '';
+  document.getElementById('driverExpenseModalTitle').textContent = '🧾 Add Driver Trip-Linked Expense(s) & Advance';
   document.getElementById('deNewCatInput').value = '';
   document.getElementById('deAdvanceGiven').value = '';
   document.getElementById('driverExpenseBatchList').innerHTML = '';
@@ -2656,6 +2828,7 @@ async function addDriverExpenseCategory() {
     APP_DATA.driverExpenseCategories.push(val);
   }
   refreshAllDropdowns();
+  // Update all open category selects in the batch list
   document.querySelectorAll('#driverExpenseBatchList .de-cat').forEach(sel => {
     const prev = sel.value;
     sel.innerHTML = APP_DATA.driverExpenseCategories.map(c => `<option value="${c}">${c}</option>`).join('');
@@ -2667,6 +2840,7 @@ async function addDriverExpenseCategory() {
 }
 
 async function saveDriverExpense() {
+  const editId = document.getElementById('editDriverExpenseId').value;
   const tripId = document.getElementById('deTripId').value || null;
   let truck = document.getElementById('deTruck').value;
   if (tripId) {
@@ -2675,6 +2849,40 @@ async function saveDriverExpense() {
   }
   const date = document.getElementById('deDate').value;
   const driver = document.getElementById('deDriver').value;
+
+  if (editId) {
+    const idx = APP_DATA.driverExpenses.findIndex(x => x.id === editId);
+    const row = document.querySelector('#driverExpenseBatchList .batch-item-row');
+    if (idx !== -1 && row) {
+      APP_DATA.driverExpenses[idx] = {
+        ...APP_DATA.driverExpenses[idx],
+        date,
+        truck,
+        tripId,
+        driver,
+        category: row.querySelector('.de-cat').value,
+        amount: parseFloat(row.querySelector('.de-amt').value) || 0,
+        paymentStatus: row.querySelector('.de-status').value,
+        note: row.querySelector('.de-note').value.trim(),
+        images: MODAL_IMAGES.driverExpense
+      };
+      const advGiven = parseFloat(document.getElementById('deAdvanceGiven').value) || 0;
+      if (advGiven > 0) {
+        APP_DATA.advances.push({
+          id: 'ADV-' + Date.now(),
+          date, driver, truck, tripId,
+          amount: advGiven,
+          note: 'Advance given via Driver Expenses edit',
+          images: []
+        });
+      }
+      closeModal('driverExpenseModal');
+      renderAll();
+      await persistAndSync();
+      showToast('Driver expense updated & encrypted!');
+      return;
+    }
+  }
 
   const rows = Array.from(document.querySelectorAll('#driverExpenseBatchList .batch-item-row'));
   let addedCount = 0;
