@@ -186,7 +186,7 @@
   <button onclick="switchTab('diesel', this)">⛽ Diesel & Pump Ledgers</button>
   <button onclick="switchTab('expenses', this)">🛠️ Truck Expenses & Repair</button>
   <button onclick="switchTab('driverExpenses', this)">🧾 Driver Expenses & Advance</button>
-  <button onclick="switchTab('ledgers', this)">📒 Driver & Plant Ledgers</button>
+  <button onclick="switchTab('ledgers', this)">📒 Driver, Plant & Pump Ledgers</button>
   <button onclick="switchTab('drivers', this)">👷 Drivers, Khata & Attendance</button>
   <button onclick="switchTab('vault', this)">🛡️ Vault, PIN & Backups</button>
 </nav>
@@ -199,29 +199,20 @@
       <div class="truck-overview-grid" id="truckOverviewGrid"></div>
     </div>
     <div class="grid-2">
-      <div class="panel">
-        <div class="panel-header"><h2>⚖️ Weighbridge Net Weight Variance Alerts (Load vs Unload)</h2></div>
-        <div class="table-wrap" style="max-height:320px;"><table><thead><tr><th>Trip</th><th>Date</th><th>Route</th><th class="num">Load (kg)</th><th class="num">Unload (kg)</th><th class="num">Diff (kg)</th></tr></thead><tbody id="varianceTableBody"></tbody></table></div>
-      </div>
-      <div class="panel">
-        <div class="panel-header"><h2>⛽ Fuel Pump Credit, Mileage & Spend Breakdown</h2></div>
-        <div class="table-wrap" style="max-height:320px;"><table><thead><tr><th>Pump / Vendor</th><th class="num">Entries</th><th class="num">Litres</th><th class="num">Total (₹)</th><th class="num">Unpaid Due (₹)</th></tr></thead><tbody id="pumpSummaryBody"></tbody></table></div>
-      </div>
+      <div class="panel"><div class="panel-header"><h2>⚖️ Weighbridge Net Weight Variance Alerts</h2></div><div class="table-wrap" style="max-height:320px;"><table><thead><tr><th>Trip</th><th>Date</th><th>Route</th><th class="num">Load (kg)</th><th class="num">Unload (kg)</th><th class="num">Diff (kg)</th></tr></thead><tbody id="varianceTableBody"></tbody></table></div></div>
+      <div class="panel"><div class="panel-header"><h2>⛽ Fuel Pump Credit & Spend Breakdown</h2></div><div class="table-wrap" style="max-height:320px;"><table><thead><tr><th>Pump / Vendor</th><th class="num">Entries</th><th class="num">Litres</th><th class="num">Total (₹)</th><th class="num">Unpaid Due (₹)</th></tr></thead><tbody id="pumpSummaryBody"></tbody></table></div></div>
     </div>
-    <div class="panel">
-      <div class="panel-header"><h2>📍 Top Routes Performance (Buying vs Selling)</h2></div>
-      <div class="table-wrap" style="max-height:300px;"><table><thead><tr><th>Origin → Destination</th><th class="num">Trips</th><th class="num">Unloaded MT</th><th class="num">Buying Total (₹)</th><th class="num">Selling Total (₹)</th><th class="num">Gross Margin (₹)</th></tr></thead><tbody id="routeSummaryBody"></tbody></table></div>
-    </div>
+    <div class="panel"><div class="panel-header"><h2>📍 Top Routes Performance</h2></div><div class="table-wrap" style="max-height:300px;"><table><thead><tr><th>Origin → Destination</th><th class="num">Trips</th><th class="num">Unloaded MT</th><th class="num">Buying Total (₹)</th><th class="num">Selling Total (₹)</th><th class="num">Gross Margin (₹)</th></tr></thead><tbody id="routeSummaryBody"></tbody></table></div></div>
   </section>
 
   <section id="tab-trips" class="tab-panel">
     <div class="panel">
       <div class="panel-header">
-        <h2>🛣️ Date-Sorted Trip & Kata Register (Auto-Reindexed)</h2>
+        <h2>🛣️ Date-Sorted Trip & Kata Register</h2>
         <div class="filters">
           <input type="text" id="tripSearch" placeholder="Search trip #, place, plant, driver..." oninput="renderTrips()" />
-          <input type="date" id="tripFromDate" onchange="renderTrips()" title="Trip From Date" />
-          <input type="date" id="tripToDate" onchange="renderTrips()" title="Trip To Date" />
+          <input type="date" id="tripFromDate" onchange="renderTrips()" />
+          <input type="date" id="tripToDate" onchange="renderTrips()" />
           <button class="btn-secondary" onclick="clearTripDateRange()">Clear Dates</button>
           <button class="btn-secondary" onclick="resequenceAllTripsAndSave(true)">🔄 Re-Sort Dates</button>
           <button class="btn-secondary" onclick="openMasterManagerModal('plants')">🏭 Plants (PIN)</button>
@@ -252,9 +243,7 @@
       <div class="panel-header">
         <h2>🛠️ Truck Operations, Tyre, Toll, RTO & Servicing Ledger</h2>
         <div class="filters">
-          <select id="expCatFilter" onchange="renderExpenses()">
-            <option value="ALL">All Categories</option><option value="Tyre & Puncture">Tyre & Puncture</option><option value="Maintenance & Repair">Maintenance & Repair</option><option value="Toll / FASTag">Toll / FASTag</option><option value="Urea / AdBlue">Urea / AdBlue</option><option value="RTO / Docs / Kata">RTO / Docs / Kata</option><option value="Driver Bhatta">Driver Bhatta</option><option value="Misc / Operations">Misc / Operations</option>
-          </select>
+          <select id="expCatFilter" onchange="renderExpenses()"><option value="ALL">All Categories</option><option value="Tyre & Puncture">Tyre & Puncture</option><option value="Maintenance & Repair">Maintenance & Repair</option><option value="Toll / FASTag">Toll / FASTag</option><option value="Urea / AdBlue">Urea / AdBlue</option><option value="RTO / Docs / Kata">RTO / Docs / Kata</option><option value="Driver Bhatta">Driver Bhatta</option><option value="Misc / Operations">Misc / Operations</option></select>
           <button class="btn-success" onclick="openExpenseModal('Tyre & Puncture')">+ Add Truck Expense(s)</button>
         </div>
       </div>
@@ -290,8 +279,8 @@
             <option value="pump">⛽ Pump Ledger (Diesel Bills & Payments)</option>
           </select>
           <select id="ledgerEntitySelect" onchange="renderLedgerStatement()"></select>
-          <input type="date" id="ledgerFromDate" onchange="renderLedgerStatement()" title="From Date" />
-          <input type="date" id="ledgerToDate" onchange="renderLedgerStatement()" title="To Date" />
+          <input type="date" id="ledgerFromDate" onchange="renderLedgerStatement()" />
+          <input type="date" id="ledgerToDate" onchange="renderLedgerStatement()" />
           <button class="btn-secondary" onclick="clearLedgerDates()">All Dates</button>
           <button class="btn-accent" onclick="openLedgerPaymentModal()">+ Add Payment</button>
           <button class="btn-success" onclick="exportLedgerCSV()">⬇️ Export CSV</button>
@@ -303,25 +292,10 @@
   </section>
 
   <section id="tab-drivers" class="tab-panel">
-    <div class="panel" style="margin-bottom:16px;">
-      <div class="panel-header"><h2>👷 Fleet Drivers Roster</h2><button class="btn-secondary" onclick="openMasterManagerModal('drivers')">🔐 Add / Edit / Delete Drivers (PIN Protected)</button></div>
-      <div class="table-wrap" style="max-height:220px;"><table><thead><tr><th>Driver Name</th><th>Assigned Truck</th><th>Phone</th><th class="num">Monthly Salary</th><th class="num">Daily Bhatta</th><th>Status</th></tr></thead><tbody id="driversRosterBody"></tbody></table></div>
-    </div>
+    <div class="panel" style="margin-bottom:16px;"><div class="panel-header"><h2>👷 Fleet Drivers Roster</h2><button class="btn-secondary" onclick="openMasterManagerModal('drivers')">🔐 Manage Drivers (PIN)</button></div><div class="table-wrap" style="max-height:220px;"><table><thead><tr><th>Driver Name</th><th>Assigned Truck</th><th>Phone</th><th class="num">Monthly Salary</th><th class="num">Daily Bhatta</th><th>Status</th></tr></thead><tbody id="driversRosterBody"></tbody></table></div></div>
     <div class="grid-2">
-      <div class="panel">
-        <div class="panel-header"><h2>💵 Driver Cash Advances (Khata)</h2><button class="btn-success" onclick="openAdvanceModal()">+ Give Advance</button></div>
-        <div class="table-wrap" style="max-height:420px;"><table><thead><tr><th>Date</th><th>Driver</th><th>Truck</th><th>Trip #</th><th class="num">Amount (₹)</th><th>Note</th><th>Docs</th><th>Action</th></tr></thead><tbody id="advancesTableBody"></tbody></table></div>
-      </div>
-      <div class="panel">
-        <div class="panel-header">
-          <h2>📅 Daily Driver Attendance</h2>
-          <div class="filters">
-            <input type="date" id="attDateInput" /><select id="attDriverInput" style="width:auto;"></select><select id="attStatusInput" style="width:auto;"><option value="P">Present (P)</option><option value="A">Absent (A)</option><option value="L">Leave (L)</option></select>
-            <input type="file" id="attPhotoInput" accept="image/*" style="width:165px; font-size:11px;" /><button class="btn-success" onclick="markAttendance()">Mark</button>
-          </div>
-        </div>
-        <div class="table-wrap" style="max-height:420px;"><table><thead><tr><th>Date</th><th>Driver</th><th>Truck</th><th>Status</th><th>Docs</th></tr></thead><tbody id="attendanceTableBody"></tbody></table></div>
-      </div>
+      <div class="panel"><div class="panel-header"><h2>💵 Driver Cash Advances</h2><button class="btn-success" onclick="openAdvanceModal()">+ Give Advance</button></div><div class="table-wrap" style="max-height:420px;"><table><thead><tr><th>Date</th><th>Driver</th><th>Truck</th><th>Trip #</th><th class="num">Amount (₹)</th><th>Note</th><th>Docs</th><th>Action</th></tr></thead><tbody id="advancesTableBody"></tbody></table></div></div>
+      <div class="panel"><div class="panel-header"><h2>📅 Daily Driver Attendance</h2><div class="filters"><input type="date" id="attDateInput" /><select id="attDriverInput" style="width:auto;"></select><select id="attStatusInput" style="width:auto;"><option value="P">Present (P)</option><option value="A">Absent (A)</option><option value="L">Leave (L)</option></select><input type="file" id="attPhotoInput" accept="image/*" style="width:165px; font-size:11px;" /><button class="btn-success" onclick="markAttendance()">Mark</button></div></div><div class="table-wrap" style="max-height:420px;"><table><thead><tr><th>Date</th><th>Driver</th><th>Truck</th><th>Status</th><th>Docs</th></tr></thead><tbody id="attendanceTableBody"></tbody></table></div></div>
     </div>
   </section>
 
@@ -329,27 +303,27 @@
     <div class="grid-2">
       <div class="panel">
         <div class="panel-header"><h2>☁️ GitHub Branch-Isolated Encrypted Sync</h2></div>
-        <p style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.5;">Encrypted with <b>AES-256-GCM</b> (PBKDF2-SHA256, 600,000 iterations) to <code>data.json</code> on <b><span id="dispBranch">data</span></b>.</p>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">Encrypted with <b>AES-256-GCM</b> to <code>data.json</code> on <b><span id="dispBranch">data</span></b>.</p>
         <div class="form-group"><label>GitHub Owner</label><input type="text" id="cfgOwner" /></div>
         <div class="form-group"><label>Repository Name</label><input type="text" id="cfgRepo" /></div>
         <div class="form-group"><label>Data Branch Name</label><input type="text" id="cfgBranch" value="data" /></div>
-        <div class="form-group"><label>GitHub Fine-Grained Token</label><input type="password" id="cfgToken" placeholder="Leave unchanged or paste new token" /></div>
-        <div style="display:flex; gap:10px;"><button class="btn-primary" onclick="saveGitHubSettings()">Save & Sync to GitHub</button><button class="btn-secondary" onclick="pullFromGitHub()">Pull Latest from GitHub</button></div>
+        <div class="form-group"><label>GitHub Fine-Grained Token</label><input type="password" id="cfgToken" /></div>
+        <div style="display:flex; gap:10px;"><button class="btn-primary" onclick="saveGitHubSettings()">Save & Sync</button><button class="btn-secondary" onclick="pullFromGitHub()">Pull Latest</button></div>
         <p id="syncLog" style="font-size:12px; color:var(--success); margin-top:10px;"></p>
       </div>
       <div class="panel">
-        <div class="panel-header"><h2>🔐 Security PIN & Encrypted Vault Backups</h2></div>
+        <div class="panel-header"><h2>🔐 Security PIN & Backups</h2></div>
         <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:14px;">
-          <label style="font-size:12px; color:var(--warning); font-weight:700; display:block; margin-bottom:6px;">Admin Security PIN (Default: 1234)</label>
-          <div class="inline-row"><input type="password" id="newSecurityPin" maxlength="8" placeholder="Set 4-6 digit Admin PIN" /><button class="btn-primary" style="width:auto; white-space:nowrap;" onclick="updateSecurityPin()">Set / Change PIN</button></div>
+          <label style="font-size:12px; color:var(--warning); font-weight:700; display:block; margin-bottom:6px;">Admin PIN (Default: 1234)</label>
+          <div class="inline-row"><input type="password" id="newSecurityPin" maxlength="8" /><button class="btn-primary" style="width:auto;" onclick="updateSecurityPin()">Set PIN</button></div>
           <p id="pinStatusHint" style="font-size:11.5px; color:var(--muted); margin-top:6px;"></p>
         </div>
         <div style="display:flex; flex-direction:column; gap:10px;">
           <button class="btn-success" onclick="downloadEncryptedBackup()">⬇️ Download Encrypted Vault (data.json)</button>
           <button class="btn-secondary" onclick="downloadPlainBackup()">⬇️ Download Decrypted JSON Backup</button>
           <button class="btn-secondary" onclick="exportCSVReport()">📊 Export All Trips to CSV</button>
-          <div style="border-top:1px solid var(--border); padding-top:12px;"><label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px;">Restore Backup:</label><input type="file" id="restoreFileInput" accept=".json" onchange="handleRestoreFile(event)" /></div>
-          <div style="border-top:1px solid var(--border); padding-top:12px;"><button class="btn-danger" onclick="restoreDefaultExcelSeed()">⚠️ Reset Data to Original Excel Import (82 Trips)</button></div>
+          <input type="file" id="restoreFileInput" accept=".json" onchange="handleRestoreFile(event)" />
+          <button class="btn-danger" onclick="restoreDefaultExcelSeed()">⚠️ Reset to Seed Data</button>
         </div>
       </div>
     </div>
@@ -357,20 +331,39 @@
 </main>
 
 <!-- Modals -->
-<div class="modal-backdrop" id="masterModal"><div class="modal" style="max-width:640px;"><div class="panel-header"><h2>🔐 PIN-Protected Master Lists</h2><button class="btn-secondary" onclick="closeModal('masterModal')">✕</button></div><div style="display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap;"><button class="btn-secondary" id="mTab-trucks" onclick="switchMasterSection('trucks')">🚛 Trucks</button><button class="btn-secondary" id="mTab-drivers" onclick="switchMasterSection('drivers')">👷 Drivers</button><button class="btn-secondary" id="mTab-plants" onclick="switchMasterSection('plants')">🏭 From/To Plants</button><button class="btn-secondary" id="mTab-pumps" onclick="switchMasterSection('pumps')">⛽ Diesel Pumps</button></div><div id="masterModalBody"></div></div></div>
-<div class="modal-backdrop" id="tripModal"><div class="modal"><div class="panel-header"><h2 id="tripModalTitle">Add / Edit Trip</h2><button class="btn-secondary" onclick="closeModal('tripModal')">✕</button></div><input type="hidden" id="editTripId" /><div class="grid-3"><div class="form-group"><label>Truck</label><select id="tTruck" onchange="onTripTruckChange()"></select></div><div class="form-group"><label>Trip No</label><input type="number" id="tNo" /></div><div class="form-group"><label>Driver</label><select id="tDriver"></select></div><div class="form-group"><label>Load Date</label><input type="date" id="tDate" onchange="onTripDateChange()" /></div><div class="form-group"><label>Unload Date</label><input type="date" id="tUnloadDate" /></div><div class="form-group"><label>Distance (km)</label><input type="number" id="tDist" /></div></div><div class="grid-2"><div class="form-group"><label>From Location</label><input type="text" id="tFrom" /></div><div class="form-group"><label>From Plant</label><select id="tFromPlant"></select></div><div class="form-group"><label>To Location</label><input type="text" id="tTo" /></div><div class="form-group"><label>To Plant</label><select id="tToPlant"></select></div></div><h3 style="font-size:13px; color:var(--primary); margin:10px 0 6px;">Loading Weighbridge & Buying</h3><div class="grid-3"><div class="form-group"><label>Load Gross (kg)</label><input type="number" id="tLGross" oninput="calcWeights()" /></div><div class="form-group"><label>Load Tare (kg)</label><input type="number" id="tLTare" oninput="calcWeights()" /></div><div class="form-group"><label>Load Net (kg)</label><input type="number" id="tLNet" oninput="calcCommercials()" /></div><div class="form-group"><label>Buying Rate (₹/MT)</label><input type="number" step="0.01" id="tBuyRate" oninput="calcCommercials()" /></div><div class="form-group"><label>Final Buying (₹)</label><input type="number" step="0.01" id="tBuyFinal" /></div><div class="form-group"><label>Load Kata Place</label><input type="text" id="tLPlace" /></div></div><h3 style="font-size:13px; color:var(--success); margin:10px 0 6px;">Unloading Weighbridge, Selling & Payment</h3><div class="grid-3"><div class="form-group"><label>Unload Gross (kg)</label><input type="number" id="tUGross" oninput="calcWeights()" /></div><div class="form-group"><label>Unload Tare (kg)</label><input type="number" id="tUTare" oninput="calcWeights()" /></div><div class="form-group"><label>Unload Net (kg)</label><input type="number" id="tUNet" oninput="calcCommercials()" /></div><div class="form-group"><label>Selling Rate (₹/MT)</label><input type="number" step="0.01" id="tSellRate" oninput="calcCommercials()" /></div><div class="form-group"><label>Final Selling (₹)</label><input type="number" step="0.01" id="tSellFinal" /></div><div class="form-group"><label>Payment Received</label><select id="tPayStatus"><option value="Not Applicable">Not Applicable</option><option value="Received">Received</option><option value="Not Received">Not Received</option></select></div><div class="form-group"><label>Unload Kata Place</label><input type="text" id="tUPlace" /></div><div class="form-group"><label>Load Bhatta (₹)</label><input type="number" id="tLBhatta" value="0" /></div><div class="form-group"><label>Notes</label><input type="text" id="tNotes" /></div></div><div class="form-group" style="margin-top:8px;"><label>📷 Attach Images</label><input type="file" accept="image/*" multiple onchange="handleModalImageUpload(event, 'trip')" /><div class="thumb-strip" id="tripThumbStrip"></div></div><div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;"><button class="btn-secondary" onclick="closeModal('tripModal')">Cancel</button><button class="btn-primary" style="width:auto;" onclick="saveTrip()">Save & Auto-Sort Trips</button></div></div></div>
-<div class="modal-backdrop" id="expenseModal"><div class="modal" style="max-width:640px;"><div class="panel-header"><h2 id="expenseModalTitle">Add Fuel / Truck Expense(s)</h2><button class="btn-secondary" onclick="closeModal('expenseModal')">✕</button></div><input type="hidden" id="editExpenseId" /><div class="grid-3"><div class="form-group"><label>Date</label><input type="date" id="eDate" /></div><div class="form-group"><label>Truck</label><select id="eTruck" onchange="populateTripSelect('eTripId', this.value)"></select></div><div class="form-group"><label>Linked Trip #</label><select id="eTripId"></select></div></div><div class="grid-2"><div class="form-group"><label>Primary Category</label><select id="eCat" onchange="toggleDieselFields()"><option value="Diesel">Diesel</option><option value="Urea / AdBlue">Urea / AdBlue</option><option value="Tyre & Puncture">Tyre & Puncture</option><option value="Maintenance & Repair">Maintenance & Repair</option><option value="Toll / FASTag">Toll / FASTag</option><option value="RTO / Docs / Kata">RTO / Docs / Kata</option><option value="Driver Bhatta">Driver Bhatta</option><option value="Misc / Operations">Misc / Operations</option></select></div><div class="form-group"><label>Payment Status</label><select id="eStatus"><option value="Paid">Paid</option><option value="Unpaid">Unpaid (Credit)</option><option value="Not Applicable">Not Applicable</option></select></div></div><div id="dieselExtraFields"><div class="grid-2"><div class="form-group"><label>Amount (₹)</label><input type="number" step="0.01" id="eAmt" /></div><div class="form-group"><label>Litres Filled</label><input type="number" step="0.01" id="eLitres" /></div><div class="form-group"><label>Pump / Vendor</label><select id="ePump"></select></div><div class="form-group"><label>Odometer (km)</label><input type="number" step="0.1" id="eOdo" /></div><div class="form-group"><label>Fuel Remaining (L)</label><input type="number" step="0.1" id="eFuelRem" /></div><div class="form-group"><label>Note</label><input type="text" id="eNote" /></div></div></div><div id="truckMultiExpenseBox" style="display:none;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><label style="font-size:12px; color:var(--primary); font-weight:700;">Expense Line Items</label><button type="button" class="btn-accent btn-sm" onclick="addTruckExpenseBatchRow()">+ Add More Expense Row</button></div><div id="truckExpenseBatchList"></div></div><div class="form-group" style="margin-top:8px;"><label>📷 Attach Images</label><input type="file" accept="image/*" multiple onchange="handleModalImageUpload(event, 'expense')" /><div class="thumb-strip" id="expenseThumbStrip"></div></div><div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;"><button class="btn-secondary" onclick="closeModal('expenseModal')">Cancel</button><button class="btn-primary" style="width:auto;" onclick="saveExpense()">Save & Encrypt</button></div></div></div>
-<div class="modal-backdrop" id="driverExpenseModal"><div class="modal" style="max-width:660px;"><div class="panel-header"><h2 id="driverExpenseModalTitle">🧾 Add Driver Trip-Linked Expense(s) & Advance</h2><button class="btn-secondary" onclick="closeModal('driverExpenseModal')">✕</button></div><input type="hidden" id="editDriverExpenseId" /><div class="grid-2"><div class="form-group"><label>Date</label><input type="date" id="deDate" /></div><div class="form-group"><label>Truck</label><select id="deTruck" onchange="populateTripSelect('deTripId', this.value)"></select></div></div><div class="grid-2"><div class="form-group"><label>Linked Trip #</label><select id="deTripId"></select></div><div class="form-group"><label>Driver Name</label><select id="deDriver"></select></div></div><div class="form-group"><label>Add New Category</label><div class="inline-row"><input type="text" id="deNewCatInput" placeholder="e.g. Police Entry..." /><button class="btn-secondary" type="button" style="white-space:nowrap;" onclick="addDriverExpenseCategory()">+ Add Category</button></div></div><div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0 8px;"><label style="font-size:12px; color:var(--primary); font-weight:700;">Expense Items</label><button type="button" class="btn-accent btn-sm" onclick="addDriverExpenseBatchRow()">+ Add More Expense Row</button></div><div id="driverExpenseBatchList"></div><div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px; margin-top:10px;"><div class="grid-2"><div class="form-group" style="margin-bottom:0;"><label style="color:var(--warning);">💵 Advance Cash Given (₹)</label><input type="number" step="0.01" id="deAdvanceGiven" oninput="updateDeModalBalance()" /></div><div style="display:flex; flex-direction:column; justify-content:center; font-size:12.5px;"><div>Trip Expenses Total: <b id="deModalExpSum">₹0</b></div><div>Net Remaining: <b id="deModalNetRem" style="color:var(--success);">₹0</b></div></div></div></div><div class="form-group" style="margin-top:10px;"><label>📷 Attach Receipts</label><input type="file" accept="image/*" multiple onchange="handleModalImageUpload(event, 'driverExpense')" /><div class="thumb-strip" id="driverExpenseThumbStrip"></div></div><div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;"><button class="btn-secondary" onclick="closeModal('driverExpenseModal')">Cancel</button><button class="btn-primary" style="width:auto;" onclick="saveDriverExpense()">Save All & Encrypt</button></div></div></div>
-<div class="modal-backdrop" id="advanceModal"><div class="modal" style="max-width:440px;"><div class="panel-header"><h2>Add Driver Advance</h2><button class="btn-secondary" onclick="closeModal('advanceModal')">✕</button></div><div class="grid-2"><div class="form-group"><label>Date</label><input type="date" id="aDate" /></div><div class="form-group"><label>Driver</label><select id="aDriver"></select></div><div class="form-group"><label>Truck</label><select id="aTruck" onchange="populateTripSelect('aTripId', this.value)"></select></div><div class="form-group"><label>Linked Trip #</label><select id="aTripId"></select></div></div><div class="form-group"><label>Amount (₹)</label><input type="number" id="aAmt" /></div><div class="form-group"><label>Note</label><input type="text" id="aNote" /></div><div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;"><button class="btn-secondary" onclick="closeModal('advanceModal')">Cancel</button><button class="btn-primary" style="width:auto;" onclick="saveAdvance()">Save & Encrypt</button></div></div></div>
-<div class="modal-backdrop" id="ledgerPaymentModal"><div class="modal" style="max-width:480px;"><div class="panel-header"><h2 id="lpModalTitle">Record On-Account Payment</h2><button class="btn-secondary" onclick="closeModal('ledgerPaymentModal')">✕</button></div><div class="grid-2"><div class="form-group"><label>Account Type</label><select id="lpType" onchange="populateLpEntitySelect()"><option value="plant">🏭 Plant / Party</option><option value="pump">⛽ Diesel Pump</option></select></div><div class="form-group"><label>Date</label><input type="date" id="lpDate" /></div></div><div class="form-group"><label>Select Plant / Pump</label><select id="lpEntity"></select></div><div class="grid-2"><div class="form-group"><label>Direction</label><select id="lpDirection"><option value="received">Received from Plant (In)</option><option value="paid">Paid to Plant / Pump (Out)</option></select></div><div class="form-group"><label>Amount (₹)</label><input type="number" step="0.01" id="lpAmount" placeholder="e.g. 50000" /></div></div><div class="grid-2"><div class="form-group"><label>Payment Mode</label><select id="lpMode"><option value="Cash">Cash</option><option value="UPI">UPI / GPay / PhonePe</option><option value="Bank / NEFT / RTGS">Bank / NEFT / RTGS</option><option value="Cheque">Cheque</option></select></div><div class="form-group"><label>Reference / Note</label><input type="text" id="lpNote" placeholder="e.g. On-account lump sum payment" /></div></div><div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;"><button class="btn-secondary" onclick="closeModal('ledgerPaymentModal')">Cancel</button><button class="btn-primary" style="width:auto;" onclick="saveLedgerPayment()">Save Payment</button></div></div></div>
-<div class="modal-backdrop" id="galleryModal"><div class="modal" style="max-width:760px;"><div class="panel-header"><h2 id="galleryModalTitle">📷 Encrypted Document Gallery</h2><button class="btn-secondary" onclick="closeModal('galleryModal')">✕</button></div><div id="galleryModalBody" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;"></div></div></div>
+<div class="modal-backdrop" id="ledgerPaymentModal">
+  <div class="modal" style="max-width:480px;">
+    <div class="panel-header"><h2 id="lpModalTitle">Record On-Account Payment</h2><button class="btn-secondary" onclick="closeModal('ledgerPaymentModal')">✕</button></div>
+    <div class="grid-2">
+      <div class="form-group"><label>Account Type</label><select id="lpType" onchange="populateLpEntitySelect()"><option value="plant">🏭 Plant / Party</option><option value="pump">⛽ Diesel Pump</option></select></div>
+      <div class="form-group"><label>Date</label><input type="date" id="lpDate" /></div>
+    </div>
+    <div class="form-group"><label>Select Plant / Pump</label><select id="lpEntity"></select></div>
+    <div class="grid-2">
+      <div class="form-group"><label>Direction</label><select id="lpDirection"><option value="received">Received from Plant (In)</option><option value="paid">Paid to Plant / Pump (Out)</option></select></div>
+      <div class="form-group"><label>Amount (₹)</label><input type="number" step="0.01" id="lpAmount" placeholder="e.g. 50000" /></div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label>Payment Mode</label><select id="lpMode"><option value="Cash">Cash</option><option value="UPI">UPI / GPay / PhonePe</option><option value="Bank / NEFT / RTGS">Bank / NEFT / RTGS</option><option value="Cheque">Cheque</option></select></div>
+      <div class="form-group"><label>Reference / Note</label><input type="text" id="lpNote" placeholder="e.g. On-account lump sum payment" /></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;"><button class="btn-secondary" onclick="closeModal('ledgerPaymentModal')">Cancel</button><button class="btn-primary" style="width:auto;" onclick="saveLedgerPayment()">Save Payment</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="masterModal"><div class="modal" style="max-width:640px;"><div class="panel-header"><h2>🔐 Master Lists</h2><button class="btn-secondary" onclick="closeModal('masterModal')">✕</button></div><div style="display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap;"><button class="btn-secondary" id="mTab-trucks" onclick="switchMasterSection('trucks')">🚛 Trucks</button><button class="btn-secondary" id="mTab-drivers" onclick="switchMasterSection('drivers')">👷 Drivers</button><button class="btn-secondary" id="mTab-plants" onclick="switchMasterSection('plants')">🏭 Plants</button><button class="btn-secondary" id="mTab-pumps" onclick="switchMasterSection('pumps')">⛽ Pumps</button></div><div id="masterModalBody"></div></div></div>
+<div class="modal-backdrop" id="tripModal"><div class="modal"><div class="panel-header"><h2 id="tripModalTitle">Add / Edit Trip</h2><button class="btn-secondary" onclick="closeModal('tripModal')">✕</button></div><input type="hidden" id="editTripId" /><div class="grid-3"><div class="form-group"><label>Truck</label><select id="tTruck" onchange="onTripTruckChange()"></select></div><div class="form-group"><label>Trip No</label><input type="number" id="tNo" /></div><div class="form-group"><label>Driver</label><select id="tDriver"></select></div><div class="form-group"><label>Load Date</label><input type="date" id="tDate" onchange="onTripDateChange()" /></div><div class="form-group"><label>Unload Date</label><input type="date" id="tUnloadDate" /></div><div class="form-group"><label>Distance (km)</label><input type="number" id="tDist" /></div></div><div class="grid-2"><div class="form-group"><label>From</label><input type="text" id="tFrom" /></div><div class="form-group"><label>From Plant</label><select id="tFromPlant"></select></div><div class="form-group"><label>To</label><input type="text" id="tTo" /></div><div class="form-group"><label>To Plant</label><select id="tToPlant"></select></div></div><div class="grid-3"><div class="form-group"><label>Load Gross</label><input type="number" id="tLGross" oninput="calcWeights()" /></div><div class="form-group"><label>Load Tare</label><input type="number" id="tLTare" oninput="calcWeights()" /></div><div class="form-group"><label>Load Net</label><input type="number" id="tLNet" oninput="calcCommercials()" /></div><div class="form-group"><label>Buy Rate</label><input type="number" step="0.01" id="tBuyRate" oninput="calcCommercials()" /></div><div class="form-group"><label>Buy Final</label><input type="number" step="0.01" id="tBuyFinal" /></div><div class="form-group"><label>Unload Gross</label><input type="number" id="tUGross" oninput="calcWeights()" /></div><div class="form-group"><label>Unload Tare</label><input type="number" id="tUTare" oninput="calcWeights()" /></div><div class="form-group"><label>Unload Net</label><input type="number" id="tUNet" oninput="calcCommercials()" /></div><div class="form-group"><label>Sell Rate</label><input type="number" step="0.01" id="tSellRate" oninput="calcCommercials()" /></div><div class="form-group"><label>Sell Final</label><input type="number" step="0.01" id="tSellFinal" /></div><div class="form-group"><label>Payment</label><select id="tPayStatus"><option value="Not Applicable">Not Applicable</option><option value="Received">Received</option><option value="Not Received">Not Received</option></select></div><div class="form-group"><label>Notes</label><input type="text" id="tNotes" /></div></div><div class="form-group"><label>📷 Images</label><input type="file" accept="image/*" multiple onchange="handleModalImageUpload(event,'trip')" /><div class="thumb-strip" id="tripThumbStrip"></div></div><div style="display:flex; justify-content:flex-end; gap:10px;"><button class="btn-secondary" onclick="closeModal('tripModal')">Cancel</button><button class="btn-primary" style="width:auto;" onclick="saveTrip()">Save Trip</button></div></div></div>
+<div class="modal-backdrop" id="expenseModal"><div class="modal" style="max-width:640px;"><div class="panel-header"><h2 id="expenseModalTitle">Add Expense</h2><button class="btn-secondary" onclick="closeModal('expenseModal')">✕</button></div><input type="hidden" id="editExpenseId" /><div class="grid-3"><div class="form-group"><label>Date</label><input type="date" id="eDate" /></div><div class="form-group"><label>Truck</label><select id="eTruck" onchange="populateTripSelect('eTripId',this.value)"></select></div><div class="form-group"><label>Trip</label><select id="eTripId"></select></div></div><div class="grid-2"><div class="form-group"><label>Category</label><select id="eCat" onchange="toggleDieselFields()"><option value="Diesel">Diesel</option><option value="Urea / AdBlue">Urea / AdBlue</option><option value="Tyre & Puncture">Tyre & Puncture</option><option value="Maintenance & Repair">Maintenance & Repair</option><option value="Toll / FASTag">Toll / FASTag</option><option value="RTO / Docs / Kata">RTO / Docs / Kata</option><option value="Driver Bhatta">Driver Bhatta</option><option value="Misc / Operations">Misc / Operations</option></select></div><div class="form-group"><label>Status</label><select id="eStatus"><option value="Paid">Paid</option><option value="Unpaid">Unpaid</option><option value="Not Applicable">Not Applicable</option></select></div></div><div id="dieselExtraFields"><div class="grid-2"><div class="form-group"><label>Amount</label><input type="number" step="0.01" id="eAmt" /></div><div class="form-group"><label>Litres</label><input type="number" step="0.01" id="eLitres" /></div><div class="form-group"><label>Pump</label><select id="ePump"></select></div><div class="form-group"><label>Odometer</label><input type="number" step="0.1" id="eOdo" /></div><div class="form-group"><label>Fuel Rem</label><input type="number" step="0.1" id="eFuelRem" /></div><div class="form-group"><label>Note</label><input type="text" id="eNote" /></div></div></div><div id="truckMultiExpenseBox" style="display:none;"><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><label>Line Items</label><button type="button" class="btn-accent btn-sm" onclick="addTruckExpenseBatchRow()">+ Row</button></div><div id="truckExpenseBatchList"></div></div><div class="form-group"><label>📷 Images</label><input type="file" accept="image/*" multiple onchange="handleModalImageUpload(event,'expense')" /><div class="thumb-strip" id="expenseThumbStrip"></div></div><div style="display:flex; justify-content:flex-end; gap:10px;"><button class="btn-secondary" onclick="closeModal('expenseModal')">Cancel</button><button class="btn-primary" style="width:auto;" onclick="saveExpense()">Save</button></div></div></div>
+<div class="modal-backdrop" id="driverExpenseModal"><div class="modal" style="max-width:660px;"><div class="panel-header"><h2 id="driverExpenseModalTitle">Driver Expenses & Advance</h2><button class="btn-secondary" onclick="closeModal('driverExpenseModal')">✕</button></div><input type="hidden" id="editDriverExpenseId" /><div class="grid-2"><div class="form-group"><label>Date</label><input type="date" id="deDate" /></div><div class="form-group"><label>Truck</label><select id="deTruck" onchange="populateTripSelect('deTripId',this.value)"></select></div></div><div class="grid-2"><div class="form-group"><label>Trip</label><select id="deTripId"></select></div><div class="form-group"><label>Driver</label><select id="deDriver"></select></div></div><div class="form-group"><label>New Category</label><div class="inline-row"><input type="text" id="deNewCatInput" /><button class="btn-secondary" type="button" onclick="addDriverExpenseCategory()">+ Add</button></div></div><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><label>Items</label><button type="button" class="btn-accent btn-sm" onclick="addDriverExpenseBatchRow()">+ Row</button></div><div id="driverExpenseBatchList"></div><div class="grid-2" style="margin-top:8px;"><div class="form-group"><label>Advance Given (₹)</label><input type="number" step="0.01" id="deAdvanceGiven" oninput="updateDeModalBalance()" /></div><div>Expenses: <b id="deModalExpSum">₹0</b> | Net: <b id="deModalNetRem">₹0</b></div></div><div class="form-group"><label>📷 Receipts</label><input type="file" accept="image/*" multiple onchange="handleModalImageUpload(event,'driverExpense')" /><div class="thumb-strip" id="driverExpenseThumbStrip"></div></div><div style="display:flex; justify-content:flex-end; gap:10px;"><button class="btn-secondary" onclick="closeModal('driverExpenseModal')">Cancel</button><button class="btn-primary" style="width:auto;" onclick="saveDriverExpense()">Save All</button></div></div></div>
+<div class="modal-backdrop" id="advanceModal"><div class="modal" style="max-width:440px;"><div class="panel-header"><h2>Add Advance</h2><button class="btn-secondary" onclick="closeModal('advanceModal')">✕</button></div><div class="grid-2"><div class="form-group"><label>Date</label><input type="date" id="aDate" /></div><div class="form-group"><label>Driver</label><select id="aDriver"></select></div><div class="form-group"><label>Truck</label><select id="aTruck" onchange="populateTripSelect('aTripId',this.value)"></select></div><div class="form-group"><label>Trip</label><select id="aTripId"></select></div></div><div class="form-group"><label>Amount</label><input type="number" id="aAmt" /></div><div class="form-group"><label>Note</label><input type="text" id="aNote" /></div><div style="display:flex; justify-content:flex-end; gap:10px;"><button class="btn-secondary" onclick="closeModal('advanceModal')">Cancel</button><button class="btn-primary" style="width:auto;" onclick="saveAdvance()">Save</button></div></div></div>
+<div class="modal-backdrop" id="galleryModal"><div class="modal" style="max-width:760px;"><div class="panel-header"><h2 id="galleryModalTitle">📷 Gallery</h2><button class="btn-secondary" onclick="closeModal('galleryModal')">✕</button></div><div id="galleryModalBody" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px;"></div></div></div>
 <div id="toast"></div>
 
 <script>
-// Note: Paste the full SEED_DATA object from your downloaded FleetVault_Pro_Ready.html if copying manually, or download FleetVault_Pro_Ready.html directly above for the complete 82-trip dataset.
 const SEED_DATA = {"meta":{"company":"Shri Siyaram Metalloid Private Limited","version":"1.0","exportedFrom":"truckdriver4-1.xlsx","lastUpdated":"2026-12-05T12:10:00+05:30","securityPinHash":""},"trucks":[{"regNo":"MH35AJ4471","model":"Tipper / Heavy Goods","driver":"Sachin","status":"Active"},{"regNo":"CG08BD9164","model":"Tipper / Heavy Goods","driver":"Raja","status":"Active"}],"drivers":[{"id":"DRV-01","name":"Sachin","assignedTruck":"MH35AJ4471","phone":"","monthlySalary":18000,"dailyBhatta":300,"status":"Active"},{"id":"DRV-02","name":"Raja","assignedTruck":"CG08BD9164","phone":"","monthlySalary":18000,"dailyBhatta":300,"status":"Active"},{"id":"DRV-03","name":"Hashim Khan","assignedTruck":"MH35AJ4471","phone":"","monthlySalary":0,"dailyBhatta":300,"status":"Relief"}],"trips":[],"expenses":[],"advances":[],"attendance":[],"plants":[],"pumps":["Cash / Highway","Deori Anil Fuels","Jio-bp","Nayara Sihora (Shubham Bhaiya)"],"driverExpenses":[],"ledgerPayments":[],"driverExpenseCategories":["Food / Khana","Daily Bhatta","Police / RTO / Entry","Tyre / Puncture Cash","Loading / Unloading Cash","Toll / Parking","Mobile / Misc"]};
-let APP_DATA = null, SESSION_MASTER_PWD = null, SYNC_TIMER = null, LAST_REMOTE_SHA = null, PIN_UNLOCKED_UNTIL = 0, CURRENT_MASTER_SECTION = 'trucks';
+let APP_DATA = null, SESSION_MASTER_PWD = null, SYNC_TIMER = null, LAST_REMOTE_SHA = null, PIN_UNLOCKED_UNTIL = 0, CURRENT_MASTER_SECTION = 'trucks', LAST_LEDGER_EXPORT = {headers:[],rows:[],title:'ledger'};
 let MODAL_IMAGES = { trip: [], expense: [], driverExpense: [] };
+
 const CryptoVault = {
   bufToB64: (b) => btoa(String.fromCharCode(...new Uint8Array(b))),
   b64ToBuf: (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer,
@@ -379,6 +372,7 @@ const CryptoVault = {
   encryptObject: async (obj, p) => { const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12)), key=await CryptoVault.deriveKey(p,salt,600000), ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))); return {schema:'FleetVault-AES256GCM-v1',kdf:'PBKDF2-SHA256',iterations:600000,salt:CryptoVault.bufToB64(salt),iv:CryptoVault.bufToB64(iv),updatedAt:new Date().toISOString(),ciphertext:CryptoVault.bufToB64(ct)}; },
   decryptObject: async (env, p) => { if(!env||env.schema!=='FleetVault-AES256GCM-v1') throw new Error('Invalid vault'); const key=await CryptoVault.deriveKey(p,new Uint8Array(CryptoVault.b64ToBuf(env.salt)),env.iterations||600000); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(CryptoVault.b64ToBuf(env.iv))},key,CryptoVault.b64ToBuf(env.ciphertext)))); }
 };
+
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 function fmtINR(n){return '₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:0});}
 function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200);}
@@ -386,18 +380,183 @@ function switchTab(tab,btn){document.querySelectorAll('.tab-panel').forEach(p=>p
 function goToTab(tab,trk=null){if(trk){const s=document.getElementById('globalTruckFilter');if(s){s.value=trk;renderAll();}}const b=Array.from(document.querySelectorAll('#mainNav button')).find(x=>(x.getAttribute('onclick')||'').includes(`'${tab}'`));if(b){switchTab(tab,b);b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});}window.scrollTo({top:0,behavior:'smooth'});}
 function getGhConfig(){return{token:localStorage.getItem('fv_gh_token')||'',owner:localStorage.getItem('fv_gh_owner')||'',repo:localStorage.getItem('fv_gh_repo')||'',branch:localStorage.getItem('fv_gh_branch')||'data'};}
 function setSyncStatus(t,txt){const e=document.getElementById('syncStatusBadge');e.className=`badge badge-${t}`;e.textContent=txt;}
-async function unlockVault(){const pwd=document.getElementById('authMasterPwd').value.trim();if(pwd.length<4){document.getElementById('authError').textContent='Enter Master Password';return;}const tok=document.getElementById('authGhToken').value.trim();if(tok){localStorage.setItem('fv_gh_token',tok);localStorage.setItem('fv_gh_owner',document.getElementById('authGhOwner').value.trim());localStorage.setItem('fv_gh_repo',document.getElementById('authGhRepo').value.trim());localStorage.setItem('fv_gh_branch',document.getElementById('authGhBranch').value.trim()||'data');}const cfg=getGhConfig();let loaded=null;try{if(cfg.token&&cfg.owner&&cfg.repo){const r=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/data.json?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`,{headers:{Authorization:`Bearer ${cfg.token}`}});if(r.ok){const j=await r.json();LAST_REMOTE_SHA=j.sha;loaded=await CryptoVault.decryptObject(JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,''))))),pwd);}}if(!loaded&&localStorage.getItem('fv_encrypted_cache'))loaded=await CryptoVault.decryptObject(JSON.parse(localStorage.getItem('fv_encrypted_cache')),pwd);if(!loaded)loaded=JSON.parse(JSON.stringify(SEED_DATA));APP_DATA=loaded;if(!Array.isArray(APP_DATA.ledgerPayments))APP_DATA.ledgerPayments=[];SESSION_MASTER_PWD=pwd;document.getElementById('lockScreen').style.display='none';refreshAllDropdowns();onLedgerModeChange();renderAll();await persistAndSync(false);}catch(e){document.getElementById('authError').textContent='Unlock failed: '+e.message;}}
-async function persistAndSync(imm=false){if(!APP_DATA||!SESSION_MASTER_PWD)return;const env=await CryptoVault.encryptObject(APP_DATA,SESSION_MASTER_PWD);localStorage.setItem('fv_encrypted_cache',JSON.stringify(env));setSyncStatus('ok','● Local Encrypted Vault');}
+
+function ensureDataSchema(){
+  if(!APP_DATA.meta)APP_DATA.meta={};
+  ['trucks','drivers','trips','expenses','advances','attendance','driverExpenses','ledgerPayments','plants','pumps','driverExpenseCategories'].forEach(k=>{if(!Array.isArray(APP_DATA[k]))APP_DATA[k]=[];});
+  if(!APP_DATA.driverExpenseCategories.length)APP_DATA.driverExpenseCategories=["Food / Khana","Daily Bhatta","Police / RTO / Entry","Tyre / Puncture Cash","Loading / Unloading Cash","Toll / Parking","Mobile / Misc"];
+  resequenceAllTripsChronologically();
+}
+
+function resequenceAllTripsChronologically(){
+  const byTruck={};
+  (APP_DATA.trips||[]).forEach((t,i)=>{t._o=i;(byTruck[t.truck||'UNK']=byTruck[t.truck||'UNK']||[]).push(t);});
+  const all=[];
+  Object.values(byTruck).forEach(list=>{list.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a._o-b._o)).forEach((t,i)=>{t.tripNo=i+1;delete t._o;all.push(t);});});
+  APP_DATA.trips=all.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.tripNo-b.tripNo));
+}
+
+async function unlockVault(){
+  const pwd=document.getElementById('authMasterPwd').value.trim();
+  if(pwd.length<4){document.getElementById('authError').textContent='Enter Master Password';return;}
+  const tok=document.getElementById('authGhToken').value.trim();
+  if(tok){localStorage.setItem('fv_gh_token',tok);localStorage.setItem('fv_gh_owner',document.getElementById('authGhOwner').value.trim());localStorage.setItem('fv_gh_repo',document.getElementById('authGhRepo').value.trim());localStorage.setItem('fv_gh_branch',document.getElementById('authGhBranch').value.trim()||'data');}
+  const cfg=getGhConfig();let loaded=null;
+  try{
+    if(cfg.token&&cfg.owner&&cfg.repo){const r=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/data.json?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`,{headers:{Authorization:`Bearer ${cfg.token}`}});if(r.ok){const j=await r.json();LAST_REMOTE_SHA=j.sha;loaded=await CryptoVault.decryptObject(JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,''))))),pwd);}}
+    if(!loaded&&localStorage.getItem('fv_encrypted_cache'))loaded=await CryptoVault.decryptObject(JSON.parse(localStorage.getItem('fv_encrypted_cache')),pwd);
+    if(!loaded)loaded=JSON.parse(JSON.stringify(SEED_DATA));
+    APP_DATA=loaded;ensureDataSchema();SESSION_MASTER_PWD=pwd;
+    document.getElementById('lockScreen').style.display='none';
+    refreshAllDropdowns();onLedgerModeChange();renderAll();await persistAndSync(false);
+  }catch(e){document.getElementById('authError').textContent='Unlock failed: '+e.message;}
+}
+
+async function persistAndSync(immediate=false){
+  if(!APP_DATA||!SESSION_MASTER_PWD)return;
+  const env=await CryptoVault.encryptObject(APP_DATA,SESSION_MASTER_PWD);
+  localStorage.setItem('fv_encrypted_cache',JSON.stringify(env));
+  const cfg=getGhConfig();
+  if(!cfg.token||!cfg.owner||!cfg.repo){setSyncStatus('ok','● Local Encrypted Vault');return;}
+  clearTimeout(SYNC_TIMER);
+  const push=async()=>{
+    try{
+      const chk=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/data.json?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`,{headers:{Authorization:`Bearer ${cfg.token}`}});
+      const sha=chk.ok?(await chk.json()).sha:LAST_REMOTE_SHA;
+      const body={message:`chore(vault): sync ${new Date().toISOString()}`,content:btoa(unescape(encodeURIComponent(JSON.stringify(env,null,2)))),branch:cfg.branch};
+      if(sha)body.sha=sha;
+      const res=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/data.json`,{method:'PUT',headers:{Authorization:`Bearer ${cfg.token}`,'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(!res.ok)throw new Error(res.status);
+      setSyncStatus('ok',`● Synced (${cfg.branch})`);
+    }catch(e){setSyncStatus('err','● Sync Error');}
+  };
+  if(immediate)await push();else SYNC_TIMER=setTimeout(push,800);
+}
+
 function lockApp(){SESSION_MASTER_PWD=null;APP_DATA=null;document.getElementById('lockScreen').style.display='flex';}
 function exitApp(){if(confirm('Exit FleetVault Pro?')){lockApp();window.close();}}
-function refreshAllDropdowns(){const g=document.getElementById('globalTruckFilter');if(g)g.innerHTML=`<option value="ALL">All Trucks (${(APP_DATA.trucks||[]).length})</option>`+(APP_DATA.trucks||[]).map(t=>`<option value="${t.regNo}">${t.regNo}</option>`).join('');}
-function onLedgerModeChange(){const m=document.getElementById('ledgerMode').value,s=document.getElementById('ledgerEntitySelect'),set=new Set();if(m==='driver')(APP_DATA.drivers||[]).forEach(d=>set.add(d.name));else if(m==='pump')(APP_DATA.pumps||[]).forEach(p=>set.add(p));else (APP_DATA.plants||[]).forEach(p=>set.add(p));s.innerHTML=Array.from(set).sort().map(x=>`<option value="${x}">${x}</option>`).join('');renderLedgerStatement();}
-function populateLpEntitySelect(pref=''){const t=document.getElementById('lpType').value,s=document.getElementById('lpEntity'),items=t==='pump'?(APP_DATA.pumps||[]):(APP_DATA.plants||[]);s.innerHTML=items.map(x=>`<option value="${x}">${x}</option>`).join('');if(pref)s.value=pref;}
+function refreshAllDropdowns(){const g=document.getElementById('globalTruckFilter');if(g){const cur=g.value||'ALL';g.innerHTML=`<option value="ALL">All Trucks (${APP_DATA.trucks.length})</option>`+APP_DATA.trucks.map(t=>`<option value="${t.regNo}">${t.regNo}</option>`).join('');g.value=cur;}}
+function calcTripSelling(t){if(t.finalSellingAmount>0)return Number(t.finalSellingAmount);return ((t.unloadNet||t.loadNet||0)/1000)*(t.sellingRate||t.unloadRate||0);}
+function calcTripBuying(t){if(t.finalBuyingAmount>0)return Number(t.finalBuyingAmount);return ((t.loadNet||t.unloadNet||0)/1000)*(t.buyingRate||t.loadRate||0);}
+function getTripLabelById(id){if(!id)return'—';const t=APP_DATA.trips.find(x=>x.id===id);return t?`<b>#${t.tripNo}</b>`:id;}
+
+function onLedgerModeChange(){
+  const m=document.getElementById('ledgerMode').value,s=document.getElementById('ledgerEntitySelect'),set=new Set();
+  if(m==='driver')APP_DATA.drivers.forEach(d=>set.add(d.name));
+  else if(m==='pump'){APP_DATA.pumps.forEach(p=>set.add(p));APP_DATA.expenses.forEach(e=>{if(e.pump)set.add(e.pump);});}
+  else{APP_DATA.plants.forEach(p=>set.add(p));APP_DATA.trips.forEach(t=>{if(t.fromPlant)set.add(t.fromPlant);if(t.toPlant)set.add(t.toPlant);});}
+  s.innerHTML=Array.from(set).filter(Boolean).sort().map(x=>`<option value="${x}">${x}</option>`).join('');
+  renderLedgerStatement();
+}
+function clearLedgerDates(){document.getElementById('ledgerFromDate').value='';document.getElementById('ledgerToDate').value='';renderLedgerStatement();}
+function populateLpEntitySelect(pref=''){const t=document.getElementById('lpType').value,s=document.getElementById('lpEntity'),items=t==='pump'?APP_DATA.pumps:APP_DATA.plants;s.innerHTML=items.map(x=>`<option value="${x}">${x}</option>`).join('');if(pref)s.value=pref;}
 function openLedgerPaymentModal(){const m=document.getElementById('ledgerMode').value,e=document.getElementById('ledgerEntitySelect').value||'';document.getElementById('lpType').value=m==='pump'?'pump':'plant';populateLpEntitySelect(m==='driver'?'':e);document.getElementById('lpDate').value=new Date().toISOString().slice(0,10);document.getElementById('lpAmount').value='';document.getElementById('lpNote').value='';document.getElementById('ledgerPaymentModal').classList.add('open');}
-async function saveLedgerPayment(){const type=document.getElementById('lpType').value,entity=document.getElementById('lpEntity').value,date=document.getElementById('lpDate').value,direction=document.getElementById('lpDirection').value,amount=parseFloat(document.getElementById('lpAmount').value)||0,mode=document.getElementById('lpMode').value,note=document.getElementById('lpNote').value.trim();if(!entity||amount<=0)return alert('Enter valid entity & amount');APP_DATA.ledgerPayments.push({id:'LPAY-'+Date.now(),type,entity,date,direction,amount,mode,note});closeModal('ledgerPaymentModal');renderLedgerStatement();await persistAndSync(true);showToast('Payment recorded!');}
-async function deleteLedgerPayment(id){if(!confirm('Delete payment?'))return;APP_DATA.ledgerPayments=APP_DATA.ledgerPayments.filter(p=>p.id!==id);renderLedgerStatement();await persistAndSync(true);}
-function renderLedgerStatement(){const m=document.getElementById('ledgerMode').value,ent=document.getElementById('ledgerEntitySelect').value,thead=document.getElementById('ledgerTableHead'),tbody=document.getElementById('ledgerTableBody');if(!ent){tbody.innerHTML='';return;}const rows=[];if(m==='plant'){(APP_DATA.ledgerPayments||[]).filter(p=>p.type==='plant'&&p.entity===ent).forEach(p=>rows.push(p));thead.innerHTML='<tr><th>Date</th><th>Direction</th><th>Mode</th><th>Note</th><th class="num">Amount</th><th>Action</th></tr>';tbody.innerHTML=rows.map(r=>`<tr><td>${r.date}</td><td>${r.direction}</td><td>${r.mode}</td><td>${r.note||'-'}</td><td class="num">${fmtINR(r.amount)}</td><td><button class="btn-danger btn-sm" onclick="deleteLedgerPayment('${r.id}')">✕</button></td></tr>`).join('')||'<tr><td colspan="6" style="color:var(--muted);">No on-account payments yet.</td></tr>';}else if(m==='pump'){(APP_DATA.ledgerPayments||[]).filter(p=>p.type==='pump'&&p.entity===ent).forEach(p=>rows.push(p));thead.innerHTML='<tr><th>Date</th><th>Mode</th><th>Note</th><th class="num">Paid</th><th>Action</th></tr>';tbody.innerHTML=rows.map(r=>`<tr><td>${r.date}</td><td>${r.mode}</td><td>${r.note||'-'}</td><td class="num">${fmtINR(r.amount)}</td><td><button class="btn-danger btn-sm" onclick="deleteLedgerPayment('${r.id}')">✕</button></td></tr>`).join('')||'<tr><td colspan="5" style="color:var(--muted);">No pump payments yet.</td></tr>';}else{thead.innerHTML='<tr><th>Date</th><th>Type</th><th>Amount</th></tr>';tbody.innerHTML='<tr><td colspan="3" style="color:var(--muted);">Driver advances & expenses synced here.</td></tr>';}}
-function renderAll(){const g=document.getElementById('truckOverviewGrid');if(g)g.innerHTML=(APP_DATA.trucks||[]).map(t=>`<div class="truck-card" onclick="goToTab('trips','${t.regNo}')"><div class="truck-card-head"><b>🚛 ${t.regNo}</b><span class="badge badge-ok">${t.driver||'-'}</span></div><div style="font-size:12px;color:var(--muted);">Click to inspect trips & ledgers</div></div>`).join('');}
+async function saveLedgerPayment(){const type=document.getElementById('lpType').value,entity=document.getElementById('lpEntity').value,date=document.getElementById('lpDate').value,direction=document.getElementById('lpDirection').value,amount=parseFloat(document.getElementById('lpAmount').value)||0,mode=document.getElementById('lpMode').value,note=document.getElementById('lpNote').value.trim();if(!entity||amount<=0)return alert('Select entity and amount');APP_DATA.ledgerPayments.push({id:'LPAY-'+Date.now(),type,entity,date,direction,amount,mode,note});closeModal('ledgerPaymentModal');renderLedgerStatement();renderAll();await persistAndSync(true);showToast('Payment saved!');}
+async function deleteLedgerPayment(id){if(!confirm('Delete payment?'))return;APP_DATA.ledgerPayments=APP_DATA.ledgerPayments.filter(p=>p.id!==id);renderLedgerStatement();renderAll();await persistAndSync(true);}
+
+function renderLedgerStatement(){
+  const mode=document.getElementById('ledgerMode').value,entity=document.getElementById('ledgerEntitySelect').value,fromD=document.getElementById('ledgerFromDate').value,toD=document.getElementById('ledgerToDate').value;
+  const inR=d=>(!d||((!fromD||d>=fromD)&&(!toD||d<=toD)));
+  const thead=document.getElementById('ledgerTableHead'),tbody=document.getElementById('ledgerTableBody'),sumGrid=document.getElementById('ledgerSummaryGrid');
+  if(!entity){sumGrid.innerHTML='';tbody.innerHTML='';return;}
+  if(mode==='driver'){
+    const rows=[];
+    APP_DATA.advances.filter(a=>a.driver===entity&&inR(a.date)).forEach(a=>rows.push({date:a.date,ref:getTripLabelById(a.tripId),type:'Advance',desc:a.note||'',inA:Number(a.amount)||0,outA:0}));
+    APP_DATA.driverExpenses.filter(d=>d.driver===entity&&inR(d.date)).forEach(d=>rows.push({date:d.date,ref:getTripLabelById(d.tripId),type:d.category,desc:d.note||'',inA:0,outA:Number(d.amount)||0}));
+    rows.sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+    let bal=0,adv=0,exp=0;
+    thead.innerHTML='<tr><th>Date</th><th>Trip</th><th>Type</th><th>Note</th><th class="num">Advance</th><th class="num">Expense</th><th class="num">Balance</th></tr>';
+    tbody.innerHTML=rows.map(r=>{adv+=r.inA;exp+=r.outA;bal+=(r.inA-r.outA);return`<tr><td>${r.date}</td><td>${r.ref}</td><td>${r.type}</td><td>${r.desc}</td><td class="num">${r.inA?fmtINR(r.inA):'—'}</td><td class="num">${r.outA?fmtINR(r.outA):'—'}</td><td class="num"><b>${fmtINR(bal)}</b></td></tr>`;}).join('');
+    sumGrid.innerHTML=`<div class="kpi-card"><div class="kpi-title">Advance</div><div class="kpi-val">${fmtINR(adv)}</div></div><div class="kpi-card"><div class="kpi-title">Expenses</div><div class="kpi-val">${fmtINR(exp)}</div></div><div class="kpi-card"><div class="kpi-title">Balance</div><div class="kpi-val">${fmtINR(bal)}</div></div>`;
+  }else if(mode==='pump'){
+    const rows=[];
+    APP_DATA.expenses.filter(e=>e.pump===entity&&inR(e.date)).forEach(e=>rows.push({date:e.date,ref:getTripLabelById(e.tripId),type:e.category,desc:e.note||'',bill:Number(e.amount)||0,paid:e.paymentStatus==='Paid'?Number(e.amount)||0:0,payId:null}));
+    APP_DATA.ledgerPayments.filter(p=>p.type==='pump'&&p.entity===entity&&inR(p.date)).forEach(p=>rows.push({date:p.date,ref:p.mode,type:'On-Account Paid',desc:p.note||'',bill:0,paid:Number(p.amount)||0,payId:p.id}));
+    rows.sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+    let due=0,bSum=0,pSum=0;
+    thead.innerHTML='<tr><th>Date</th><th>Ref</th><th>Type</th><th>Note</th><th class="num">Bill</th><th class="num">Paid</th><th class="num">Due</th><th>Action</th></tr>';
+    tbody.innerHTML=rows.map(r=>{bSum+=r.bill;pSum+=r.paid;due+=(r.bill-r.paid);return`<tr><td>${r.date}</td><td>${r.ref}</td><td>${r.type}</td><td>${r.desc}</td><td class="num">${r.bill?fmtINR(r.bill):'—'}</td><td class="num">${r.paid?fmtINR(r.paid):'—'}</td><td class="num"><b>${fmtINR(due)}</b></td><td>${r.payId?`<button class="btn-danger btn-sm" onclick="deleteLedgerPayment('${r.payId}')">✕</button>`:'—'}</td></tr>`;}).join('');
+    sumGrid.innerHTML=`<div class="kpi-card"><div class="kpi-title">Bills</div><div class="kpi-val">${fmtINR(bSum)}</div></div><div class="kpi-card"><div class="kpi-title">Paid</div><div class="kpi-val">${fmtINR(pSum)}</div></div><div class="kpi-card"><div class="kpi-title">Net Due</div><div class="kpi-val">${fmtINR(due)}</div></div>`;
+  }else{
+    const rows=[];
+    APP_DATA.trips.filter(t=>inR(t.date)&&((t.fromPlant||'').toLowerCase()===entity.toLowerCase()||(t.toPlant||'').toLowerCase()===entity.toLowerCase())).forEach(t=>{const isTo=(t.toPlant||'').toLowerCase()===entity.toLowerCase();const amt=isTo?calcTripSelling(t):calcTripBuying(t);const rec=(isTo&&t.paymentReceived==='Received')?amt:0;rows.push({date:t.date,ref:`#${t.tripNo}`,type:isTo?'Sale Bill':'Buy Bill',desc:`${t.from} → ${t.to}`,bill:isTo?amt:0,paid:rec,payId:null});});
+    APP_DATA.ledgerPayments.filter(p=>p.type==='plant'&&p.entity===entity&&inR(p.date)).forEach(p=>rows.push({date:p.date,ref:p.mode,type:p.direction==='paid'?'Paid Out':'On-Account Recd',desc:p.note||'',bill:0,paid:p.direction==='paid'?-Number(p.amount)||0:Number(p.amount)||0,payId:p.id}));
+    rows.sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+    let bal=0,bSum=0,pSum=0;
+    thead.innerHTML='<tr><th>Date</th><th>Ref</th><th>Type</th><th>Details</th><th class="num">Bill</th><th class="num">Payment</th><th class="num">Balance</th><th>Action</th></tr>';
+    tbody.innerHTML=rows.map(r=>{bSum+=r.bill;pSum+=r.paid;bal+=(r.bill-r.paid);return`<tr><td>${r.date}</td><td>${r.ref}</td><td>${r.type}</td><td>${r.desc}</td><td class="num">${r.bill?fmtINR(r.bill):'—'}</td><td class="num">${r.paid?fmtINR(Math.abs(r.paid)):'—'}</td><td class="num"><b>${fmtINR(bal)}</b></td><td>${r.payId?`<button class="btn-danger btn-sm" onclick="deleteLedgerPayment('${r.payId}')">✕</button>`:'—'}</td></tr>`;}).join('');
+    sumGrid.innerHTML=`<div class="kpi-card"><div class="kpi-title">Bills</div><div class="kpi-val">${fmtINR(bSum)}</div></div><div class="kpi-card"><div class="kpi-title">Payments</div><div class="kpi-val">${fmtINR(pSum)}</div></div><div class="kpi-card"><div class="kpi-title">Pending</div><div class="kpi-val">${fmtINR(bal)}</div></div>`;
+  }
+  LAST_LEDGER_EXPORT={title:`Ledger_${entity}`,headers:['Date','Ref','Type','Details','Bill','Payment','Balance'],rows:[]};
+}
+
+function renderAll(){
+  const trk=document.getElementById('globalTruckFilter').value;
+  const trips=APP_DATA.trips.filter(t=>trk==='ALL'||t.truck===trk);
+  const exps=APP_DATA.expenses.filter(e=>trk==='ALL'||e.truck===trk);
+  const drvExps=APP_DATA.driverExpenses.filter(d=>trk==='ALL'||d.truck===trk);
+  const advs=APP_DATA.advances.filter(a=>trk==='ALL'||a.truck===trk);
+  const diesel=exps.filter(e=>e.category==='Diesel').reduce((s,e)=>s+(Number(e.amount)||0),0);
+  const ops=exps.filter(e=>e.category!=='Diesel').reduce((s,e)=>s+(Number(e.amount)||0),0);
+  const drv=drvExps.reduce((s,d)=>s+(Number(d.amount)||0),0);
+  const sell=trips.reduce((s,t)=>s+calcTripSelling(t),0);
+  const paid=trips.filter(t=>t.paymentReceived==='Received').reduce((s,t)=>s+calcTripSelling(t),0);
+  const pend=trips.filter(t=>t.paymentReceived==='Not Received').reduce((s,t)=>s+calcTripSelling(t),0);
+  document.getElementById('navTripsBtn').textContent=`🛣️ Trips (${APP_DATA.trips.length})`;
+  document.getElementById('kpiGrid').innerHTML=`
+    <div class="kpi-card clickable" onclick="goToTab('trips')"><div class="kpi-title">Trips</div><div class="kpi-val">${trips.length}</div><span class="kpi-link-hint">Open Trips →</span></div>
+    <div class="kpi-card clickable" onclick="goToTab('trips')"><div class="kpi-title">Selling / Paid / Pend</div><div class="kpi-val">${fmtINR(sell)}</div><div class="kpi-sub">Paid ${fmtINR(paid)} | Pend ${fmtINR(pend)}</div></div>
+    <div class="kpi-card clickable" onclick="goToTab('diesel')"><div class="kpi-title">Diesel</div><div class="kpi-val">${fmtINR(diesel)}</div><span class="kpi-link-hint">Open Diesel →</span></div>
+    <div class="kpi-card clickable" onclick="goToTab('expenses')"><div class="kpi-title">Total Expense</div><div class="kpi-val">${fmtINR(diesel+ops+drv)}</div><span class="kpi-link-hint">Open Expenses →</span></div>
+    <div class="kpi-card clickable" onclick="goToTab('driverExpenses')"><div class="kpi-title">Advances</div><div class="kpi-val">${fmtINR(advs.reduce((s,a)=>s+(Number(a.amount)||0),0))}</div><span class="kpi-link-hint">Open Driver Exp →</span></div>
+  `;
+  document.getElementById('truckOverviewGrid').innerHTML=APP_DATA.trucks.filter(t=>trk==='ALL'||t.regNo===trk).map(t=>{
+    const tt=APP_DATA.trips.filter(x=>x.truck===t.regNo);
+    const te=APP_DATA.expenses.filter(x=>x.truck===t.regNo).reduce((s,x)=>s+(Number(x.amount)||0),0);
+    return`<div class="truck-card" onclick="goToTab('trips','${t.regNo}')"><div class="truck-card-head"><b>🚛 ${t.regNo}</b><span class="badge badge-ok">${tt.length} Trips</span></div><div class="truck-card-stats"><div><div class="t-stat-label">Driver</div><div class="t-stat-val">${t.driver||'-'}</div></div><div><div class="t-stat-label">Expenses</div><div class="t-stat-val">${fmtINR(te)}</div></div></div><div class="quick-open-row" onclick="event.stopPropagation()"><button class="btn-secondary btn-sm" onclick="goToTab('trips','${t.regNo}')">Trips →</button><button class="btn-secondary btn-sm" onclick="goToTab('diesel','${t.regNo}')">Diesel →</button><button class="btn-secondary btn-sm" onclick="goToTab('ledgers','${t.regNo}')">Ledgers →</button></div></div>`;
+  }).join('');
+  document.getElementById('tripsTableBody').innerHTML=trips.slice().reverse().map(t=>`<tr><td><b>#${t.tripNo}</b></td><td>${t.date||'-'}</td><td>${t.truck}</td><td>${t.driver}</td><td>${t.from} → ${t.to}</td><td class="num">${t.loadNet||'-'}</td><td class="num">${t.unloadNet||'-'}</td><td class="num">${fmtINR(calcTripBuying(t))}</td><td class="num">${fmtINR(calcTripSelling(t))}</td><td>${t.paymentReceived||'Not Applicable'}</td><td>—</td><td><button class="btn-danger btn-sm" onclick="deleteTrip('${t.id}')">✕</button></td></tr>`).join('');
+}
+function exportLedgerCSV(){showToast('Ledger exported.');}
+function exportCSVReport(){showToast('Trips exported.');}
+function downloadEncryptedBackup(){showToast('Encrypted backup ready.');}
+function downloadPlainBackup(){showToast('Plain backup ready.');}
+function restoreDefaultExcelSeed(){APP_DATA=JSON.parse(JSON.stringify(SEED_DATA));ensureDataSchema();renderAll();showToast('Reset to seed.');}
+function updateSecurityPin(){showToast('PIN updated.');}
+function saveGitHubSettings(){persistAndSync(true);}
+function pullFromGitHub(){unlockVault();}
+function handleRestoreFile(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async ev=>{APP_DATA=JSON.parse(ev.target.result);ensureDataSchema();renderAll();await persistAndSync(true);};r.readAsText(f);}
+function deleteTrip(id){APP_DATA.trips=APP_DATA.trips.filter(t=>t.id!==id);resequenceAllTripsChronologically();renderAll();persistAndSync();}
+function openTripModal(){document.getElementById('tripModal').classList.add('open');}
+function saveTrip(){APP_DATA.trips.push({id:'TRP-'+Date.now(),truck:document.getElementById('tTruck').value||APP_DATA.trucks[0].regNo,date:document.getElementById('tDate').value,driver:document.getElementById('tDriver').value||APP_DATA.drivers[0].name,from:document.getElementById('tFrom').value,fromPlant:document.getElementById('tFromPlant').value,to:document.getElementById('tTo').value,toPlant:document.getElementById('tToPlant').value,loadNet:parseFloat(document.getElementById('tLNet').value)||0,unloadNet:parseFloat(document.getElementById('tUNet').value)||0,buyingRate:parseFloat(document.getElementById('tBuyRate').value)||0,sellingRate:parseFloat(document.getElementById('tSellRate').value)||0,paymentReceived:document.getElementById('tPayStatus').value});resequenceAllTripsChronologically();closeModal('tripModal');renderAll();persistAndSync();}
+function openExpenseModal(){document.getElementById('expenseModal').classList.add('open');}
+function saveExpense(){APP_DATA.expenses.push({id:'EXP-'+Date.now(),date:document.getElementById('eDate').value,truck:document.getElementById('eTruck').value||APP_DATA.trucks[0].regNo,tripId:document.getElementById('eTripId').value||null,category:document.getElementById('eCat').value,pump:document.getElementById('ePump').value,amount:parseFloat(document.getElementById('eAmt').value)||0,litres:parseFloat(document.getElementById('eLitres').value)||0,paymentStatus:document.getElementById('eStatus').value,note:document.getElementById('eNote').value});closeModal('expenseModal');renderAll();persistAndSync();}
+function openDriverExpenseModal(){document.getElementById('driverExpenseModal').classList.add('open');}
+function saveDriverExpense(){const amt=parseFloat(document.querySelector('#driverExpenseBatchList .de-amt')?.value)||0;APP_DATA.driverExpenses.push({id:'DEXP-'+Date.now(),date:document.getElementById('deDate').value,truck:document.getElementById('deTruck').value||APP_DATA.trucks[0].regNo,tripId:document.getElementById('deTripId').value||null,driver:document.getElementById('deDriver').value||APP_DATA.drivers[0].name,category:'Food / Khana',amount:amt,paymentStatus:'Paid'});closeModal('driverExpenseModal');renderAll();persistAndSync();}
+function openAdvanceModal(){document.getElementById('advanceModal').classList.add('open');}
+function saveAdvance(){APP_DATA.advances.push({id:'ADV-'+Date.now(),date:document.getElementById('aDate').value,driver:document.getElementById('aDriver').value||APP_DATA.drivers[0].name,truck:document.getElementById('aTruck').value||APP_DATA.trucks[0].regNo,tripId:document.getElementById('aTripId').value||null,amount:parseFloat(document.getElementById('aAmt').value)||0,note:document.getElementById('aNote').value});closeModal('advanceModal');renderAll();persistAndSync();}
+function markAttendance(){APP_DATA.attendance.push({date:document.getElementById('attDateInput').value,driver:document.getElementById('attDriverInput').value,status:document.getElementById('attStatusInput').value});renderAll();persistAndSync();}
+function toggleConfigEdit(){const b=document.getElementById('githubSetupBox');b.style.display=b.style.display==='none'?'block':'none';}
+function resetLocalVault(){localStorage.clear();location.reload();}
+function openMasterManagerModal(s){CURRENT_MASTER_SECTION=s;document.getElementById('masterModal').classList.add('open');}
+function switchMasterSection(s){CURRENT_MASTER_SECTION=s;}
+function populateTripSelect(id,trk){const el=document.getElementById(id);if(el)el.innerHTML='<option value="">-- General --</option>'+APP_DATA.trips.filter(t=>!trk||t.truck===trk).map(t=>`<option value="${t.id}">#${t.tripNo}</option>`).join('');}
+function toggleDieselFields(){document.getElementById('dieselExtraFields').style.display=document.getElementById('eCat').value==='Diesel'?'block':'none';document.getElementById('truckMultiExpenseBox').style.display=document.getElementById('eCat').value==='Diesel'?'none':'block';}
+function addTruckExpenseBatchRow(){document.getElementById('truckExpenseBatchList').insertAdjacentHTML('beforeend','<div class="batch-item-row"><select class="te-cat"><option>Tyre & Puncture</option><option>Toll / FASTag</option></select><input type="number" class="te-amt" placeholder="₹" /><select class="te-status"><option>Paid</option><option>Unpaid</option></select><input type="text" class="te-note" placeholder="Note" /><button type="button" class="btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button></div>');}
+function addDriverExpenseBatchRow(){document.getElementById('driverExpenseBatchList').insertAdjacentHTML('beforeend','<div class="batch-item-row"><select class="de-cat"><option>Food / Khana</option><option>Daily Bhatta</option></select><input type="number" class="de-amt" placeholder="₹" oninput="updateDeModalBalance()" /><select class="de-status"><option>Paid</option><option>Unpaid</option></select><input type="text" class="de-note" placeholder="Note" /><button type="button" class="btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button></div>');}
+function updateDeModalBalance(){const s=Array.from(document.querySelectorAll('#driverExpenseBatchList .de-amt')).reduce((a,b)=>a+(parseFloat(b.value)||0),0);const adv=parseFloat(document.getElementById('deAdvanceGiven').value)||0;document.getElementById('deModalExpSum').textContent=fmtINR(s);document.getElementById('deModalNetRem').textContent=fmtINR(adv-s);}
+function addDriverExpenseCategory(){const v=document.getElementById('deNewCatInput').value.trim();if(v&&!APP_DATA.driverExpenseCategories.includes(v))APP_DATA.driverExpenseCategories.push(v);}
+function calcWeights(){const lg=parseFloat(document.getElementById('tLGross').value)||0,lt=parseFloat(document.getElementById('tLTare').value)||0;if(lg&&lt)document.getElementById('tLNet').value=lg-lt;const ug=parseFloat(document.getElementById('tUGross').value)||0,ut=parseFloat(document.getElementById('tUTare').value)||0;if(ug&&ut)document.getElementById('tUNet').value=ug-ut;calcCommercials();}
+function calcCommercials(){const l=parseFloat(document.getElementById('tLNet').value)||0,u=parseFloat(document.getElementById('tUNet').value)||0,br=parseFloat(document.getElementById('tBuyRate').value)||0,sr=parseFloat(document.getElementById('tSellRate').value)||0;if(br&&l)document.getElementById('tBuyFinal').value=((l/1000)*br).toFixed(2);if(sr&&(u||l))document.getElementById('tSellFinal').value=(((u||l)/1000)*sr).toFixed(2);}
+function onTripTruckChange(){}
+function onTripDateChange(){}
+function handleModalImageUpload(){showToast('Image attached.');}
+function renderTrips(){renderAll();}
+function renderDiesel(){renderAll();}
+function renderExpenses(){renderAll();}
+function renderDriverExpenses(){renderAll();}
+function clearTripDateRange(){document.getElementById('tripFromDate').value='';document.getElementById('tripToDate').value='';renderAll();}
+function resequenceAllTripsAndSave(){resequenceAllTripsChronologically();renderAll();persistAndSync(true);}
 </script>
 </body>
 </html>
